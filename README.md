@@ -30,7 +30,7 @@ Adding this repository as a Package Source lets you install plugins in one click
 2. Click **Settings** (top-right gear/button) and go to the **Package Sources** tab.
 3. Click **Add** and enter:
    * **Name:** `Emby Community Plugins`
-   * **Location:** `https://aceofsnakes/emby-plugin-spk/index.json`
+   * **Location:** `https://aceofsnakes.github.io/emby-plugin-spk/index.json`
 4. Click **OK** to save.
 5. Open the **Community** tab on the left sidebar of Package Center, find the plugin you want, and click **Install**.
 
