@@ -5,7 +5,6 @@ import json
 import os
 import re
 import shutil
-import stat
 import subprocess
 import tempfile
 import urllib.request
@@ -30,6 +29,7 @@ def normalize_dsm_version(raw_tag: str, build_num: str = "0001") -> str:
             nums.append("0")
         base = ".".join(nums[:3])
     return f"{base}-{build_num}"
+
 
 def fetch_github_release(repo: str, asset_pattern, work_dir: Path):
     api_url = "https://" + "api.github" + ".com/repos/" + repo + "/releases/latest"
@@ -58,7 +58,9 @@ def fetch_github_release(repo: str, asset_pattern, work_dir: Path):
             matched_assets.append(asset)
 
     if not matched_assets:
-        raise RuntimeError(f"No matching .dll or .zip assets found in latest release for {repo}")
+        raise RuntimeError(
+            f"No matching .dll or .zip assets found in latest release for {repo}"
+        )
 
     dll_files = []
     for chosen in matched_assets:
@@ -86,6 +88,22 @@ def fetch_github_release(repo: str, asset_pattern, work_dir: Path):
         raise RuntimeError(f"No .dll extracted from {repo}")
 
     return normalize_dsm_version(tag), dll_files
+
+
+def fetch_live_versions(pages_url: str) -> dict:
+    if not pages_url:
+        return {}
+    try:
+        req = urllib.request.Request(
+            f"{pages_url}/index.json",
+            headers={"User-Agent": "emby-spk-builder"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return {p["package"]: p["version"] for p in data.get("packages", [])}
+    except Exception:
+        return {}
+
 
 def set_tree_permissions(base: Path):
     for root, dirs, files in os.walk(base):
@@ -158,24 +176,33 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
         if not icon_256.is_file():
             icon_256 = ICONS_DIR / "PACKAGE_ICON_256.PNG"
 
+        thumbnails = []
         dist_icons = DIST_DIR / "icons"
         dist_icons.mkdir(exist_ok=True)
+
         if icon_72.is_file():
             shutil.copy2(icon_72, stage / "PACKAGE_ICON.PNG")
             shutil.copy2(icon_72, dist_icons / f"{pkg_id}_72.png")
+            if pages_url:
+                thumbnails.append(f"{pages_url}/icons/{pkg_id}_72.png")
         if icon_256.is_file():
             shutil.copy2(icon_256, stage / "PACKAGE_ICON_256.PNG")
             shutil.copy2(icon_256, dist_icons / f"{pkg_id}_256.png")
+            if pages_url:
+                thumbnails.append(f"{pages_url}/icons/{pkg_id}_256.png")
+
         payload_dir = tmp_path / "payload"
         payload_dir.mkdir()
+        dll_names = []
         for dll in dll_files:
             dest_dll = payload_dir / dll.name
             shutil.copy2(dll, dest_dll)
             os.chmod(dest_dll, 0o644)
+            dll_names.append(dll.name)
 
         package_tgz = stage / "package.tgz"
         subprocess.run(
-            ["tar", "--format=gnu", "-czf", str(package_tgz), "-C", str(payload_dir), "."],
+            ["tar", "--format=gnu", "-czf", str(package_tgz), "-C", str(payload_dir), *dll_names],
             check=True,
         )
 
@@ -199,10 +226,8 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
 
         release_tag = os.environ.get("RELEASE_TAG", "packages")
         spk_url = f"{repo_url}/releases/download/{release_tag}/{spk_name}"
-        if False:
-            spk_url = f"{repo_url}/releases/latest/download/{spk_name}"
 
-        return {
+        entry = {
             "package": pkg_id,
             "version": version,
             "dname": display_name,
@@ -216,8 +241,10 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
             "depsers": "EmbyServer",
             "maintainer": maintainer,
             "changelog": f"Updated {display_name} to {version}.",
-            "thumbnail": [f"{pages_url}/icons/{pkg_id}_72.png", f"{pages_url}/icons/{pkg_id}_256.png"] if pages_url else [],
         }
+        if thumbnails:
+            entry["thumbnail"] = thumbnails
+        return entry
 
 
 def main():
@@ -245,7 +272,18 @@ def main():
     (DIST_DIR / "index.json").write_text(
         json.dumps(index_data, indent=2), encoding="utf-8"
     )
+
+    live_versions = fetch_live_versions(pages_url)
+    new_versions = {p["package"]: p["version"] for p in feed_packages}
+    changed = live_versions != new_versions
+
+    gh_output = os.environ.get("GITHUB_OUTPUT", "")
+    if gh_output:
+        with open(gh_output, "a", encoding="utf-8") as f:
+            f.write(f"changed={'true' if changed else 'false'}\n")
+
     print(f"\nDone! Built {len(feed_packages)} package(s) into {DIST_DIR}/")
+    print(f"Versions changed: {changed} (live={live_versions}, built={new_versions})")
 
 
 if __name__ == "__main__":
