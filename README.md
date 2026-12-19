@@ -1,5 +1,7 @@
 # Emby Server Plugins for Synology DSM 7
 
+![EmbyKinopoiskRu Plugin Icon](./icons/PACKAGE_ICON_256.png)
+
 Native Synology Package Center (`.spk`) installers for third-party **Emby Server** plugins on **DSM 7.0+**.
 
 Each package installs its plugin `.dll` directly into Emby Server with proper `emby:emby` permissions, remembers your optional Emby API key across all plugins, and automatically restarts Emby Server after installation, upgrades, or removal.
