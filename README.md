@@ -1,6 +1,6 @@
 # Emby Server Plugins for Synology DSM 7
 
-![Emby Plugin Icon](icons/PACKAGE_ICON_256.png)
+![Emby Plugin Icon](icons/PACKAGE_ICON_256.PNG)
 
 Native Synology Package Center (`.spk`) installers for third-party **Emby Server** plugins on **DSM 7.0+**.
 
