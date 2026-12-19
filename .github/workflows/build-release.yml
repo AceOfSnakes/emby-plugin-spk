@@ -40,22 +40,22 @@ jobs:
           files: dist/*.spk
           prerelease: false
 
+      - name: Clean up outdated SPK assets
+        if: steps.build.outputs.changed == 'true' || github.event_name != 'schedule'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RELEASE_ASSETS=$(gh release view packages --json assets --jq '.assets[].name')
+          for asset in $RELEASE_ASSETS; do
+            if [ ! -f "dist/${asset}" ]; then
+              echo "Deleting outdated asset: ${asset}"
+              gh release delete-asset packages "${asset}" --yes
+            fi
+          done
+
       - name: Upload GitHub Pages artifact
         if: steps.build.outputs.changed == 'true' || github.event_name != 'schedule'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-
-  deploy-pages:
-    needs: build
-    if: needs.build.outputs.changed == 'true' || github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy index.json to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
-
 

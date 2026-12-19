@@ -11,15 +11,6 @@
       "repo": "luzmane/emby.kinopoisk.ru",
       "asset_pattern": ".dll",
       "fallback_version": "1.0.0-0001"
-    },
-    {
-      "id": "EmbyOppo",
-      "display_name": "Emby Oppo",
-      "description": "Emby Oppo for Emby Server.",
-      "source": "github",
-      "repo": "run51/emby-oppo-remote",
-      "asset_pattern": ".dll",
-      "fallback_version": "1.0.0-0001"
     }
   ]
 }
