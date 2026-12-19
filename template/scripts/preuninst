@@ -1,0 +1,21 @@
+#!/bin/sh
+[ "$SYNOPKG_PKG_STATUS" = "UPGRADE" ] && exit 0
+
+EMBY_PLUGINS="/var/packages/EmbyServer/var/plugins"
+REMOVED_FILE="/tmp/${SYNOPKG_PKGNAME}.removed"
+REMOVED=""
+
+if [ -n "$SYNOPKG_PKGDEST" ] && [ -d "$EMBY_PLUGINS" ]; then
+    for dll in "${SYNOPKG_PKGDEST}"/*.dll; do
+        if [ -f "$dll" ]; then
+            name=$(basename "$dll")
+            if [ -f "${EMBY_PLUGINS}/${name}" ]; then
+                rm -f "${EMBY_PLUGINS}/${name}"
+                REMOVED="${REMOVED:+${REMOVED}, }${name}"
+            fi
+        fi
+    done
+fi
+
+printf "%s\n" "$REMOVED" > "$REMOVED_FILE" 2>/dev/null
+exit 0

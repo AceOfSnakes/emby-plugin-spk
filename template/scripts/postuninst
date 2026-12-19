@@ -1,0 +1,29 @@
+#!/bin/sh
+[ "$SYNOPKG_PKG_STATUS" = "UPGRADE" ] && exit 0
+
+CFG_FILE="/var/packages/EmbyServer/var/.emby_spk_restart_cfg"
+REMOVED_FILE="/tmp/${SYNOPKG_PKGNAME}.removed"
+
+REMOVED=$(cat "$REMOVED_FILE" 2>/dev/null)
+rm -f "$REMOVED_FILE"
+
+if [ -f "$CFG_FILE" ]; then
+    . "$CFG_FILE"
+fi
+
+[ "${wizard_uninst_api_key+set}" = set ] && API_KEY="$wizard_uninst_api_key"
+[ -n "$wizard_uninst_port" ] && PORT="$wizard_uninst_port"
+PORT="${PORT:-8096}"
+
+if [ -n "$API_KEY" ]; then
+    if curl -sf -X POST "http://localhost:${PORT}/emby/System/Restart" \
+        -H "X-Emby-Token: ${API_KEY}" >/dev/null 2>&1; then
+        echo "Uninstalled (${REMOVED:-plugin}). Emby Server is restarting now." >> "$SYNOPKG_TEMP_LOGFILE"
+    else
+        echo "Uninstalled (${REMOVED:-plugin}), but automatic Emby restart failed. Please restart Emby Server manually." >> "$SYNOPKG_TEMP_LOGFILE"
+    fi
+else
+    echo "Uninstalled (${REMOVED:-plugin}). Please restart Emby Server manually." >> "$SYNOPKG_TEMP_LOGFILE"
+fi
+
+exit 0

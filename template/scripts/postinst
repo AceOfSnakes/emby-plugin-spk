@@ -1,0 +1,56 @@
+#!/bin/sh
+EMBY_PLUGINS="/var/packages/EmbyServer/var/plugins"
+CFG_FILE="/var/packages/EmbyServer/var/.emby_spk_restart_cfg"
+PACKAGES=""
+
+if [ ! -d "$EMBY_PLUGINS" ]; then
+    echo "Emby Server plugins directory not found ($EMBY_PLUGINS)." >> "$SYNOPKG_TEMP_LOGFILE"
+    exit 1
+fi
+
+for dll in "${SYNOPKG_PKGDEST}"/*.dll; do
+    if [ -f "$dll" ]; then
+        name=$(basename "$dll")
+        target="${EMBY_PLUGINS}/${name}"
+        rm -f "$target"
+        cp -f "$dll" "$target"
+        chmod 644 "$target"
+        PACKAGES="${PACKAGES:+${PACKAGES}, }${name}"
+    fi
+done
+
+if [ -z "$PACKAGES" ]; then
+    echo "No plugin DLL files found in package." >> "$SYNOPKG_TEMP_LOGFILE"
+    exit 1
+fi
+
+if [ -f "$CFG_FILE" ]; then
+    . "$CFG_FILE"
+fi
+
+[ -n "$wizard_emby_api_key" ] && API_KEY="$wizard_emby_api_key"
+[ -n "$wizard_emby_port" ] && PORT="$wizard_emby_port"
+PORT="${PORT:-8096}"
+
+if [ "$SYNOPKG_PKG_STATUS" = "UPGRADE" ]; then
+    ACTION_TEXT="Upgraded"
+else
+    ACTION_TEXT="Installed"
+fi
+
+if [ -n "$API_KEY" ]; then
+    mkdir -p "$(dirname "$CFG_FILE")"
+    printf "API_KEY=%s\nPORT=%s\n" "$API_KEY" "$PORT" > "$CFG_FILE"
+    chmod 600 "$CFG_FILE"
+
+    if curl -sf -X POST "http://localhost:${PORT}/emby/System/Restart" \
+        -H "X-Emby-Token: ${API_KEY}" >/dev/null 2>&1; then
+        echo "${ACTION_TEXT} (${PACKAGES}). Emby Server is restarting now." >> "$SYNOPKG_TEMP_LOGFILE"
+    else
+        echo "${ACTION_TEXT} (${PACKAGES}), but automatic Emby restart failed. Please restart Emby Server manually." >> "$SYNOPKG_TEMP_LOGFILE"
+    fi
+else
+    echo "${ACTION_TEXT} (${PACKAGES}). Please restart Emby Server manually to activate." >> "$SYNOPKG_TEMP_LOGFILE"
+fi
+
+exit 0
