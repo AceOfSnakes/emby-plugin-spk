@@ -11,7 +11,6 @@ Each package installs its plugin `.dll` directly into Emby Server with proper `e
 | Package | Upstream Source | Description |
 | :--- | :--- | :--- |
 | **Emby Kinopoisk.ru** (`EmbyKinopoiskRu`) | [luzmane/emby.kinopoisk.ru](https://github.com) | Kinopoisk.ru metadata, ratings, and artwork provider for Emby Server. |
-| **Emby ISO Blu-ray** (`EmbyIsoBluray`) | [run51/emby-oppo-remote](https://github.com) | Blu-ray ISO playback and disc structure support for Emby Server. |
 
 ---
 
