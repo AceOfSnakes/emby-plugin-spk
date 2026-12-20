@@ -90,20 +90,52 @@ def fetch_github_release(repo: str, asset_pattern, work_dir: Path):
     return normalize_dsm_version(tag), dll_files
 
 
-def fetch_live_versions(pages_url: str) -> dict:
-    if not pages_url:
-        return {}
-    try:
-        req = urllib.request.Request(
-            f"{pages_url}/index.json",
-            headers={"User-Agent": "emby-spk-builder"},
+def fetch_live_versions(repo_url: str, pages_url: str) -> dict:
+    # 1. Check existing .spk filenames on the 'packages' GitHub Release directly
+    m = re.search(r"github\.com/([^/]+/[^/]+)", repo_url)
+    if m:
+        owner_repo = m.group(1)
+        api_url = (
+            "https://"
+            + "api.github"
+            + f".com/repos/{owner_repo}/releases/tags/packages"
         )
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        return {p["package"]: p["version"] for p in data.get("packages", [])}
-    except Exception:
-        return {}
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "emby-spk-builder",
+        }
+        token = os.environ.get("GITHUB_TOKEN", "").strip()
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        try:
+            req = urllib.request.Request(api_url, headers=headers)
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                rel = json.loads(resp.read().decode("utf-8"))
+            versions = {}
+            for asset in rel.get("assets", []):
+                name = asset.get("name", "")
+                if name.endswith(".spk") and "-" in name:
+                    pkg_id, ver_ext = name.split("-", 1)
+                    versions[pkg_id] = ver_ext[:-4]
+            if versions:
+                return versions
+        except Exception:
+            pass
 
+    # 2. Fallback to GitHub Pages index.json
+    if pages_url:
+        try:
+            req = urllib.request.Request(
+                f"{pages_url}/index.json",
+                headers={"User-Agent": "emby-spk-builder"},
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            return {p["package"]: p["version"] for p in data.get("packages", [])}
+        except Exception:
+            pass
+
+    return {}
 
 def set_tree_permissions(base: Path):
     for root, dirs, files in os.walk(base):
@@ -273,7 +305,7 @@ def main():
         json.dumps(index_data, indent=2), encoding="utf-8"
     )
 
-    live_versions = fetch_live_versions(pages_url)
+    live_versions = fetch_live_versions(repo_url, pages_url)
     new_versions = {p["package"]: p["version"] for p in feed_packages}
     changed = live_versions != new_versions
 
