@@ -33,7 +33,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if ! gh release view packages >/dev/null 2>&1; then
-            gh release create packages --title "Emby Synology Packages" --notes "Automated Synology DSM 7 SPK packages for Emby Server plugins."
+            gh release create packages --title "Emby Synology Packages" --notes "Automated Synology DSM 7 SPK packages for Emby Server."
           fi
 
           gh release upload packages dist/*.spk --clobber
@@ -48,7 +48,7 @@ jobs:
 
       - name: Upload GitHub Pages artifact
         if: steps.build.outputs.changed == 'true' || github.event_name != 'schedule'
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
