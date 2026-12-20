@@ -18,11 +18,7 @@ jobs:
     outputs:
       changed: ${{ steps.build.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
+      - uses: actions/checkout@v6
 
       - name: Check upstream & build SPK packages
         id: build
@@ -55,7 +51,18 @@ jobs:
 
       - name: Upload GitHub Pages artifact
         if: steps.build.outputs.changed == 'true' || github.event_name != 'schedule'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: dist
 
+  deploy-pages:
+    needs: build
+    if: needs.build.outputs.changed == 'true' || github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy index.json to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
