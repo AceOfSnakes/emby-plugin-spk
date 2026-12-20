@@ -27,20 +27,17 @@ jobs:
           RELEASE_TAG: packages
         run: python3 build.py
 
-      - name: Publish SPKs to GitHub Release
-        if: steps.build.outputs.changed == 'true' || github.event_name != 'schedule'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: packages
-          name: Emby Synology Packages
-          files: dist/*.spk
-          prerelease: false
-
-      - name: Clean up outdated SPK assets
+      - name: Publish SPKs & clean up outdated assets
         if: steps.build.outputs.changed == 'true' || github.event_name != 'schedule'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if ! gh release view packages >/dev/null 2>&1; then
+            gh release create packages --title "Emby Synology Packages" --notes "Automated Synology DSM 7 SPK packages for Emby Server plugins."
+          fi
+
+          gh release upload packages dist/*.spk --clobber
+
           RELEASE_ASSETS=$(gh release view packages --json assets --jq '.assets[].name')
           for asset in $RELEASE_ASSETS; do
             if [ ! -f "dist/${asset}" ]; then
