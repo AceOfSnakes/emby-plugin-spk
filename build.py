@@ -190,10 +190,10 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
         upstream_repo = plugin.get("repo", "").strip("/")
         if upstream_repo:
             pkg_maintainer = upstream_repo.split("/")[0]
-            pkg_maintainer_url = f"https://github.com{upstream_repo}"
+            pkg_maintainer_url = "https://github.com/" + upstream_repo
         else:
             pkg_maintainer = maintainer
-            pkg_maintainer_url = "https://github.com"
+            pkg_maintainer_url = "https://github.com/" + maintainer
 
         info_text = (
             f'package="{pkg_id}"\n'
