@@ -187,13 +187,24 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
         stage = tmp_path / "stage"
         shutil.copytree(TEMPLATE_DIR, stage)
 
+        upstream_repo = plugin.get("repo", "").strip("/")
+        if upstream_repo:
+            pkg_maintainer = upstream_repo.split("/")[0]
+            pkg_maintainer_url = f"https://github.com{upstream_repo}"
+        else:
+            pkg_maintainer = maintainer
+            pkg_maintainer_url = "https://github.com"
+
         info_text = (
             f'package="{pkg_id}"\n'
             f'version="{version}"\n'
             f'os_min_ver="7.0-40000"\n'
             f'description="{description}"\n'
             f'arch="noarch"\n'
-            f'maintainer="{maintainer}"\n'
+            f'distributor="Ace Of Snakes"\n'
+            f'distributor_url="http://github.com/AceOfSnakes"\n'
+            f'maintainer="{pkg_maintainer}"\n'
+            f'maintainer_url="{pkg_maintainer_url}"\n'
             f'displayname="{display_name}"\n'
             f'ctl_stop="no"\n'
             f'install_dep_packages="EmbyServer"\n'
@@ -259,6 +270,7 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
         release_tag = os.environ.get("RELEASE_TAG", "packages")
         spk_url = f"{repo_url}/releases/download/{release_tag}/{spk_name}"
 
+
         entry = {
             "package": pkg_id,
             "version": version,
@@ -267,14 +279,16 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
             "link": spk_url,
             "md5": md5_file(out_spk),
             "size": out_spk.stat().st_size,
-            "qinst": False,
-            "qstart": False,
-            "qupgrade": False,
-            "silent_upgrade": True,
+            "silent_upgrade": False,
             "deppkgs": "EmbyServer",
-            "maintainer": maintainer,
+            "conflictpkgs": None,
+            "distributor": "Ace Of Snakes",
+            "distributor_url" : "http://github.com/AceOfSnakes",
+            "maintainer": pkg_maintainer,
+            "maintainer_url": pkg_maintainer_url,
             "changelog": f"Updated {display_name} to {version}.",
         }
+
         if thumbnails:
             entry["thumbnail"] = thumbnails
         return entry
