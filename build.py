@@ -270,7 +270,8 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
             "qinst": False,
             "qstart": False,
             "qupgrade": False,
-            "depsers": "EmbyServer",
+            "silent_upgrade": True,
+            "deppkgs": "EmbyServer",
             "maintainer": maintainer,
             "changelog": f"Updated {display_name} to {version}.",
         }
