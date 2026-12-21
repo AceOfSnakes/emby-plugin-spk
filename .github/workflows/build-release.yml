@@ -54,7 +54,6 @@ jobs:
 
   deploy-pages:
     needs: build
-    if: needs.build.outputs.changed == 'true' || github.event_name != 'schedule'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
