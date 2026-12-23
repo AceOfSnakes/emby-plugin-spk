@@ -202,7 +202,7 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
             f'description="{description}"\n'
             f'arch="noarch"\n'
             f'distributor="Ace Of Snakes"\n'
-            f'distributor_url="http://github.com/AceOfSnakes"\n'
+            f'distributor_url="https://github.com/AceOfSnakes/emby-plugin-spk"\n'
             f'maintainer="{pkg_maintainer}"\n'
             f'maintainer_url="{pkg_maintainer_url}"\n'
             f'displayname="{display_name}"\n'
