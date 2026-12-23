@@ -283,7 +283,7 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
             "deppkgs": "EmbyServer",
             "conflictpkgs": None,
             "distributor": "Ace Of Snakes",
-            "distributor_url" : "http://github.com/AceOfSnakes",
+            "distributor_url" : "https://github.com/AceOfSnakes/emby-plugin-spk",
             "maintainer": pkg_maintainer,
             "maintainer_url": pkg_maintainer_url,
             "changelog": f"Updated {display_name} to {version}.",
