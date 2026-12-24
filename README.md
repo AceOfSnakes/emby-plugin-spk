@@ -12,7 +12,7 @@ Each package installs its plugin `.dll` directly into Emby Server with proper `e
 
 | Package | Upstream Source | Description |
 | :--- | :--- | :--- |
-| **Emby Kinopoisk.ru** (`EmbyKinopoiskRu`) | [luzmane/emby.kinopoisk.ru](https://github.com) | Kinopoisk.ru metadata, ratings, and artwork provider for Emby Server. |
+| **Emby Kinopoisk.ru** (`EmbyKinopoiskRu`) | [luzmane/emby.kinopoisk.ru](https://github.com/luzmane/emby.kinopoisk.ru) | Kinopoisk.ru metadata, ratings, and artwork provider for Emby Server. |
 
 ---
 
