@@ -18,7 +18,7 @@ LOCAL_DLLS_DIR = ROOT_DIR / "local_dlls"
 DIST_DIR = ROOT_DIR / "dist"
 
 
-def normalize_dsm_version(raw_tag: str, build_num: str = "0002") -> str:
+def normalize_dsm_version(raw_tag: str, build_num: str = "0003") -> str:
     clean = raw_tag.lstrip("vV").strip()
     match = re.search(r"(\d+\.\d+\.\d+)", clean)
     if match:
@@ -122,7 +122,7 @@ def fetch_github_release(repo: str, asset_pattern, work_dir: Path):
     if not dll_files:
         raise RuntimeError(f"No .dll extracted from {repo}")
 
-    return normalize_dsm_version(tag, build_num="0002"), dll_files
+    return normalize_dsm_version(tag, build_num="0003"), dll_files
 
 
 def fetch_live_versions(repo_url: str, pages_url: str) -> dict:
@@ -219,8 +219,8 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
                 plugin["repo"], plugin.get("asset_pattern", ".dll"), dl_dir
             )
         else:
-            raw_ver = plugin.get("version", "1.0.0-0002")
-            version = normalize_dsm_version(raw_ver, build_num="0002")
+            raw_ver = plugin.get("version", "1.0.0-0003")
+            version = normalize_dsm_version(raw_ver, build_num="0003")
             local_file = LOCAL_DLLS_DIR / plugin["local_file"]
             if not local_file.is_file():
                 raise FileNotFoundError(f"Local DLL missing: {local_file}")
@@ -303,7 +303,7 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
         os.chmod(ui_dir, 0o755)
 
         target_url = (
-            f"web/index.html#!/configurationpage?name={config_page_name}"
+            f"/web/index.html#!/configurationpage?name={config_page_name}"
             if config_page_name
             else "web/index.html#!/plugins"
         )
