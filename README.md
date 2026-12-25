@@ -4,7 +4,7 @@
 
 Native Synology Package Center (`.spk`) installers for third-party **Emby Server** plugins on **DSM 7.0+**.
 
-Each package installs its plugin `.dll` directly into Emby Server with proper `emby:emby` permissions, adds a direct shortcut to the plugin's settings page in the **DSM Main Menu**, remembers your optional Emby API key across all plugins, and automatically restarts Emby Server after installation, upgrades, or removal.
+Each package supports **22 Synology DSM languages** (localized Package Center metadata, setup/upgrade/uninstall wizards, and status messages), installs its plugin `.dll` directly into Emby Server with proper `emby:emby` permissions, adds a direct shortcut to the plugin's settings page in the **DSM Main Menu**, remembers your optional Emby API key across all plugins, and automatically restarts Emby Server after installation, upgrades, or removal.
 
 ---
 
@@ -16,6 +16,12 @@ Each package installs its plugin `.dll` directly into Emby Server with proper `e
 | **Emby Kinopoisk Trailers** (`EmbyKinopoiskTrailers`) | [luzmane/emby.kinopoisk.trailers](https://github.com/luzmane/emby.kinopoisk.trailers) | Kinopoisk.ru trailer channel and intro downloader for Emby Server. |
 
 ---
+
+## Multi-Language Support
+
+Package descriptions, setup/upgrade/uninstall wizards, and installation status logs automatically adapt to your **Synology DSM display language** across **22 languages**:
+
+`chs`, `cht`, `csy`, `dan`, `enu` (English fallback), `fin`, `fre`, `ger`, `hun`, `ita`, `jpn`, `krn`, `nld`, `nor`, `plk`, `ptb`, `ptg`, `rus`, `spn`, `sve`, `tha`, and `trk` (plus `ukr` string files).
 
 ## Prerequisites
 
@@ -73,8 +79,9 @@ Adding this repository as a Package Source lets you install plugins in one click
    * Use `"source": "github"` (with `"repo": "owner/repo"` and optional `"asset_pattern"`) to pull the latest `.dll` or `.zip` automatically from GitHub Releases.
    * Or use `"source": "local"` (with `"local_file": "Plugin.dll"` and `"version": "1.0.0"`) for `.dll` files placed in `local_dlls/`.
    * *(Optional)* Add `"config_page": "<page_name>"` only if auto-detection from the `.dll` needs an explicit Emby settings page name.
-2. *(Optional)* Add `<PackageId>_72.png` and `<PackageId>_256.png` icons inside `icons/` (defaults to `PACKAGE_ICON.PNG` and `PACKAGE_ICON_256.PNG` if omitted).
-3. **Bump `VERSION`** (e.g., `00003` → `00004`) if existing upstream plugin versions haven't changed, so DSM Package Center treats the rebuild as an update.
-4. **Test locally or publish:**
+2. *(Optional)* Add `translations/<PackageId>.json` with `display_name` and `description` keys per DSM language code to localize `INFO` metadata.
+3. *(Optional)* Add `<PackageId>_72.png` and `<PackageId>_256.png` icons inside `icons/` (defaults to `PACKAGE_ICON.PNG` and `PACKAGE_ICON_256.PNG` if omitted).
+4. **Bump `VERSION`** (e.g., `00003` → `00004`) if existing upstream plugin versions haven't changed, so DSM Package Center treats the rebuild as an update.
+5. **Test locally or publish:**
    * Run `python3 build.py` locally to verify the generated `.spk` and `dist/index.json`.
    * Push to `main` to trigger the GitHub Actions workflow, which automatically builds the `.spk` packages, updates the `packages` release assets and source archives, and deploys `index.json` to GitHub Pages.
