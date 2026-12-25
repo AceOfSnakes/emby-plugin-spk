@@ -61,8 +61,9 @@ Adding this repository as a Package Source lets you install plugins in one click
 
 ## Updating & Uninstalling
 
-* **Automatic & Manual Upgrades:** Package Center checks for new upstream releases automatically (or you can install a newer `.spk` manually). Upgrades run silently without re-prompting for your Emby API key, and your plugin settings are preserved.
-* **Uninstalling:** Open **Package Center → Installed**, select the plugin, and choose **Action → Uninstall**. The `.dll` is cleanly removed from Emby Server and Emby restarts automatically if your API key is configured.
+* **Automatic & Manual Upgrades:** Package Center checks for new releases on its own schedule, or you can upload a newer `.spk` manually. Upgrades run in the background without prompting for your API key again, and your plugin settings stay intact.
+* **Force an Immediate Feed Refresh:** If you do not want to wait for DSM's cache timer, open **Package Center → Settings → Package Sources**, edit the **Emby Community Plugins** entry, add a trailing space to the **Name** field, and click **OK**. DSM automatically trims the trailing space when saving while immediately reloading the feed.
+* **Uninstalling:** Open **Package Center → Installed**, select the plugin, and choose **Action → Uninstall**. The `.dll` is removed from Emby Server and Emby restarts automatically if an API key is saved.
 
 ---
 
