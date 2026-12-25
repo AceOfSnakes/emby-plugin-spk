@@ -440,8 +440,8 @@ def build_package(
         spk_url = f"{repo_url}/releases/download/{release_tag}/{spk_name}"
 
         default_changelog = f"Updated {display_name} to {version}."
-        if release_body:
-            default_changelog = f"{default_changelog} {release_body}"
+#        if release_body:
+#            default_changelog = f"{default_changelog} {release_body}"
 
         entry = {
             "package": pkg_id,
