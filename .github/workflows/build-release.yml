@@ -3,6 +3,8 @@ name: Build & Publish Emby SPKs
 on:
   push:
     branches: [main]
+    tags:
+      - "v*"
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
@@ -18,7 +20,9 @@ jobs:
     outputs:
       changed: ${{ steps.build.outputs.changed }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Check upstream & build SPK packages
         id: build
@@ -46,11 +50,20 @@ jobs:
             fi
           done
 
+      - name: Stage clean GitHub Pages directory
+        if: steps.build.outputs.changed == 'true' || github.event_name != 'schedule'
+        run: |
+          mkdir -p pages
+          cp dist/index.json pages/
+          if [ -d dist/icons ]; then
+            cp -r dist/icons pages/
+          fi
+
       - name: Upload GitHub Pages artifact
         if: steps.build.outputs.changed == 'true' || github.event_name != 'schedule'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: pages
 
   deploy-pages:
     needs: build

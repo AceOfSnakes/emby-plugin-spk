@@ -16,9 +16,40 @@ TEMPLATE_DIR = ROOT_DIR / "template"
 ICONS_DIR = ROOT_DIR / "icons"
 LOCAL_DLLS_DIR = ROOT_DIR / "local_dlls"
 DIST_DIR = ROOT_DIR / "dist"
+VERSION_FILE = ROOT_DIR / "VERSION"
 
 
-def normalize_dsm_version(raw_tag: str, build_num: str = "0003") -> str:
+def get_build_number() -> str:
+    """Determine 5-digit build number (00001) from VERSION file, git tags, or env."""
+    env_ver = os.environ.get("BUILD_NUMBER", "").strip()
+    if env_ver.isdigit():
+        return f"{int(env_ver):05d}"
+
+    # 1. Check VERSION file if present
+    if VERSION_FILE.is_file():
+        content = VERSION_FILE.read_text(encoding="utf-8").strip()
+        m = re.search(r"(\d+)", content)
+        if m:
+            return f"{int(m.group(1)):05d}"
+
+    # 2. Fallback to latest git tag (e.g., v0.0.2 or 00002)
+    try:
+        tag = subprocess.check_output(
+            ["git", "describe", "--tags", "--abbrev=0"],
+            cwd=ROOT_DIR,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+        nums = re.findall(r"\d+", tag)
+        if nums:
+            return f"{int(nums[-1]):05d}"
+    except Exception:
+        pass
+
+    return "00001"
+
+
+def normalize_dsm_version(raw_tag: str, build_num: str) -> str:
     clean = raw_tag.lstrip("vV").strip()
     match = re.search(r"(\d+\.\d+\.\d+)", clean)
     if match:
@@ -66,7 +97,7 @@ def find_config_page_name(dll_files: list[Path]) -> str | None:
     return None
 
 
-def fetch_github_release(repo: str, asset_pattern, work_dir: Path):
+def fetch_github_release(repo: str, asset_pattern, work_dir: Path, build_num: str):
     api_url = "https://" + "api.github" + ".com/repos/" + repo + "/releases/latest"
     headers = {
         "Accept": "application/vnd.github+json",
@@ -122,7 +153,7 @@ def fetch_github_release(repo: str, asset_pattern, work_dir: Path):
     if not dll_files:
         raise RuntimeError(f"No .dll extracted from {repo}")
 
-    return normalize_dsm_version(tag, build_num="0003"), dll_files
+    return normalize_dsm_version(tag, build_num=build_num), dll_files
 
 
 def fetch_live_versions(repo_url: str, pages_url: str) -> dict:
@@ -201,7 +232,9 @@ def md5_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) -> dict:
+def build_package(
+    plugin: dict, maintainer: str, repo_url: str, pages_url: str, build_num: str
+) -> dict:
     pkg_id = plugin["id"]
     display_name = plugin["display_name"]
     description = plugin.get("description", f"{display_name} plugin for Emby Server.")
@@ -216,11 +249,11 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
 
         if source == "github":
             version, dll_files = fetch_github_release(
-                plugin["repo"], plugin.get("asset_pattern", ".dll"), dl_dir
+                plugin["repo"], plugin.get("asset_pattern", ".dll"), dl_dir, build_num
             )
         else:
-            raw_ver = plugin.get("version", "1.0.0-0003")
-            version = normalize_dsm_version(raw_ver, build_num="0003")
+            raw_ver = plugin.get("version", "1.0.0")
+            version = normalize_dsm_version(raw_ver, build_num=build_num)
             local_file = LOCAL_DLLS_DIR / plugin["local_file"]
             if not local_file.is_file():
                 raise FileNotFoundError(f"Local DLL missing: {local_file}")
@@ -245,7 +278,9 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
             pkg_maintainer = maintainer
             pkg_maintainer_url = "https://github.com/" + maintainer
 
-        dsm_app_name = chr(46).join(["io", "github", "aceofsnakes", "emby-plugin", pkg_id.lower()])
+        dsm_app_name = chr(46).join(
+            ["io", "github", "aceofsnakes", "emby-plugin", pkg_id.lower()]
+        )
         info_text = (
             f'package="{pkg_id}"\n'
             f'version="{version}"\n'
@@ -303,7 +338,7 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
         os.chmod(ui_dir, 0o755)
 
         target_url = (
-            f"/web/index.html#!/configurationpage?name={config_page_name}"
+            f"web/index.html#!/configurationpage?name={config_page_name}"
             if config_page_name
             else "web/index.html#!/plugins"
         )
@@ -322,7 +357,9 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
             }
         }
         ui_config_file = ui_dir / "config"
-        ui_config_file.write_text(json.dumps(ui_config, indent=2) + "\n", encoding="utf-8")
+        ui_config_file.write_text(
+            json.dumps(ui_config, indent=2) + "\n", encoding="utf-8"
+        )
         os.chmod(ui_config_file, 0o644)
         payload_items.append("ui")
 
@@ -381,6 +418,8 @@ def main():
     maintainer = config.get("maintainer", "Maintainer")
     repo_url = config.get("repo_url", "").rstrip("/")
     pages_url = config.get("pages_url", "").rstrip("/")
+    build_num = get_build_number()
+    print(f"Using SPK build suffix: -{build_num}")
 
     if DIST_DIR.exists():
         shutil.rmtree(DIST_DIR)
@@ -389,13 +428,14 @@ def main():
     feed_packages = []
     for plugin in config.get("plugins", []):
         try:
-            entry = build_package(plugin, maintainer, repo_url, pages_url)
+            entry = build_package(plugin, maintainer, repo_url, pages_url, build_num)
             feed_packages.append(entry)
         except Exception as exc:
             print(f"  [WARN] Skipped {plugin.get('id')}: {exc}")
 
     index_data = {
-        "packages": feed_packages
+        "packages": feed_packages,
+        "keyrings": [],
     }
     (DIST_DIR / "index.json").write_text(
         json.dumps(index_data, indent=2), encoding="utf-8"
