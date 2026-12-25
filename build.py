@@ -15,34 +15,34 @@ ROOT_DIR = Path(__file__).resolve().parent
 TEMPLATE_DIR = ROOT_DIR / "template"
 ICONS_DIR = ROOT_DIR / "icons"
 LOCAL_DLLS_DIR = ROOT_DIR / "local_dlls"
-DIST_DIR = ROOT_DIR / "dist"
+TRANSLATIONS_DIR = ROOT_DIR / "translations"
 VERSION_FILE = ROOT_DIR / "VERSION"
+DIST_DIR = ROOT_DIR / "dist"
 
 
-def get_build_number() -> str:
-    """Determine 5-digit build number (00001) from VERSION file, git tags, or env."""
-    env_ver = os.environ.get("BUILD_NUMBER", "").strip()
-    if env_ver.isdigit():
-        return f"{int(env_ver):05d}"
+def resolve_build_suffix() -> str:
+    env_num = os.environ.get("BUILD_NUMBER", "").strip()
+    if env_num.isdigit():
+        return f"{int(env_num):05d}"
 
-    # 1. Check VERSION file if present
     if VERSION_FILE.is_file():
-        content = VERSION_FILE.read_text(encoding="utf-8").strip()
-        m = re.search(r"(\d+)", content)
+        raw = VERSION_FILE.read_text(encoding="utf-8").strip()
+        m = re.search(r"(\d+)", raw)
         if m:
             return f"{int(m.group(1)):05d}"
 
-    # 2. Fallback to latest git tag (e.g., v0.0.2 or 00002)
     try:
-        tag = subprocess.check_output(
+        res = subprocess.run(
             ["git", "describe", "--tags", "--abbrev=0"],
             cwd=ROOT_DIR,
-            stderr=subprocess.DEVNULL,
+            capture_output=True,
             text=True,
-        ).strip()
-        nums = re.findall(r"\d+", tag)
-        if nums:
-            return f"{int(nums[-1]):05d}"
+            check=True,
+        )
+        tag = res.stdout.strip()
+        m = re.search(r"(\d+)(?!.*\d)", tag)
+        if m:
+            return f"{int(m.group(1)):05d}"
     except Exception:
         pass
 
@@ -63,38 +63,44 @@ def normalize_dsm_version(raw_tag: str, build_num: str) -> str:
 
 
 def find_config_page_name(dll_files: list[Path]) -> str | None:
-    """Scan DLL binaries in order and return the first detected Emby config page name."""
-    patterns = [
-        rb"configurationpage\?name=([A-Za-z0-9_.-]+)",
-        rb"configurationpage\x00\?name=([A-Za-z0-9_.-]+)",
-    ]
-    utf16_prefix = "configurationpage?name=".encode("utf-16le")
-    utf16_pat = re.compile(
-        re.escape(utf16_prefix) + b"((?:[A-Za-z0-9_.-]\x00)+)",
+    ascii_url_re = re.compile(rb"configurationpage\?name=([A-Za-z0-9_.-]+)", re.IGNORECASE)
+    utf16_prefix = re.escape("configurationpage?name=".encode("utf-16le"))
+    utf16_url_re = re.compile(
+        utf16_prefix + rb"((?:[A-Za-z0-9_.-]\x00)+)",
         re.IGNORECASE,
     )
+    html_res_re = re.compile(rb"\.([A-Za-z0-9_-]+)\.html\b", re.IGNORECASE)
 
-    for dll in dll_files:
-        data = dll.read_bytes()
-        for pat in patterns:
-            m = re.search(pat, data, re.IGNORECASE)
-            if m:
-                return m.group(1).decode("ascii", errors="ignore")
+    for dll_path in dll_files:
+        try:
+            data = dll_path.read_bytes()
+        except Exception:
+            continue
 
-        m16 = utf16_pat.search(data)
+        m = ascii_url_re.search(data)
+        if m:
+            return m.group(1).decode("ascii", errors="ignore")
+
+        m16 = utf16_url_re.search(data)
         if m16:
             return m16.group(1).decode("utf-16le", errors="ignore")
 
-        if b"PluginPageInfo" in data or b"IHasWebPages" in data:
-            html_res = re.findall(rb"([A-Za-z0-9_.-]+)\.html", data)
-            for candidate in html_res:
-                name_str = candidate.decode("ascii", errors="ignore")
-                if "." in name_str:
-                    name_str = name_str.rsplit(".", 1)[-1]
-                if name_str.lower() not in ("index", "configurationpage"):
-                    return name_str
+        for hm in html_res_re.finditer(data):
+            candidate = hm.group(1).decode("ascii", errors="ignore")
+            if candidate.lower() not in ("index", "config", "settings"):
+                return candidate
 
     return None
+
+
+def load_plugin_translations(pkg_id: str) -> dict:
+    t_file = TRANSLATIONS_DIR / f"{pkg_id}.json"
+    if t_file.is_file():
+        try:
+            return json.loads(t_file.read_text(encoding="utf-8"))
+        except Exception as exc:
+            print(f"  [WARN] Failed to load translations from {t_file.name}: {exc}")
+    return {}
 
 
 def fetch_github_release(repo: str, asset_pattern, work_dir: Path, build_num: str):
@@ -153,12 +159,11 @@ def fetch_github_release(repo: str, asset_pattern, work_dir: Path, build_num: st
     if not dll_files:
         raise RuntimeError(f"No .dll extracted from {repo}")
 
-    return normalize_dsm_version(tag, build_num=build_num), dll_files
+    return normalize_dsm_version(tag, build_num), dll_files
 
 
 def fetch_live_versions(repo_url: str, pages_url: str) -> dict:
-    # Ensure GitHub Pages index.json is live first; if missing, force rebuild/deploy
-    pages_versions = {}
+    pages_live = False
     if pages_url:
         try:
             req = urllib.request.Request(
@@ -167,17 +172,13 @@ def fetch_live_versions(repo_url: str, pages_url: str) -> dict:
             )
             with urllib.request.urlopen(req, timeout=15) as resp:
                 if resp.status == 200:
-                    data = json.loads(resp.read().decode("utf-8"))
-                    pages_versions = {
-                        p["package"]: p["version"] for p in data.get("packages", [])
-                    }
+                    pages_live = True
         except Exception:
-            return {}
+            pages_live = False
 
-    if not pages_versions:
+    if not pages_live:
         return {}
 
-    # Check existing .spk filenames on the 'packages' GitHub Release directly
     m = re.search(r"github\.com/([^/]+/[^/]+)", repo_url)
     if m:
         owner_repo = m.group(1)
@@ -208,7 +209,7 @@ def fetch_live_versions(repo_url: str, pages_url: str) -> dict:
         except Exception:
             pass
 
-    return pages_versions
+    return {}
 
 
 def set_tree_permissions(base: Path):
@@ -239,6 +240,7 @@ def build_package(
     display_name = plugin["display_name"]
     description = plugin.get("description", f"{display_name} plugin for Emby Server.")
     source = plugin.get("source", "local")
+    translations = load_plugin_translations(pkg_id)
 
     print(f"Building {pkg_id} ({display_name})...")
 
@@ -253,7 +255,7 @@ def build_package(
             )
         else:
             raw_ver = plugin.get("version", "1.0.0")
-            version = normalize_dsm_version(raw_ver, build_num=build_num)
+            version = normalize_dsm_version(raw_ver, build_num)
             local_file = LOCAL_DLLS_DIR / plugin["local_file"]
             if not local_file.is_file():
                 raise FileNotFoundError(f"Local DLL missing: {local_file}")
@@ -261,11 +263,9 @@ def build_package(
             shutil.copy2(local_file, copied)
             dll_files = [copied]
 
-        config_page_name = plugin.get("config_page") or find_config_page_name(dll_files)
-        if config_page_name:
-            print(f"  Detected Emby config page: {config_page_name}")
-        else:
-            print("  No specific config page detected; using default Emby plugins URL.")
+        config_page = plugin.get("config_page") or find_config_page_name(dll_files)
+        if config_page:
+            print(f"  Detected settings page: {config_page}")
 
         stage = tmp_path / "stage"
         shutil.copytree(TEMPLATE_DIR, stage)
@@ -281,6 +281,7 @@ def build_package(
         dsm_app_name = chr(46).join(
             ["io", "github", "aceofsnakes", "emby-plugin", pkg_id.lower()]
         )
+
         info_text = (
             f'package="{pkg_id}"\n'
             f'version="{version}"\n'
@@ -298,6 +299,12 @@ def build_package(
             f'dsmappname="{dsm_app_name}"\n'
             f'install_dep_packages="EmbyServer"\n'
         )
+
+        for lang, text in translations.get("display_name", {}).items():
+            info_text += f'displayname_{lang}="{text}"\n'
+        for lang, text in translations.get("description", {}).items():
+            info_text += f'description_{lang}="{text}"\n'
+
         (stage / "INFO").write_text(info_text, encoding="utf-8")
 
         icon_72 = ICONS_DIR / f"{pkg_id}_72.png"
@@ -325,21 +332,18 @@ def build_package(
 
         payload_dir = tmp_path / "payload"
         payload_dir.mkdir()
-        payload_items = []
+        pkg_items = []
         for dll in dll_files:
             dest_dll = payload_dir / dll.name
             shutil.copy2(dll, dest_dll)
             os.chmod(dest_dll, 0o644)
-            payload_items.append(dll.name)
+            pkg_items.append(dll.name)
 
-        # Generate ui/config for DSM Application Portal / Main Menu link
         ui_dir = payload_dir / "ui"
         ui_dir.mkdir()
-        os.chmod(ui_dir, 0o755)
-
         target_url = (
-            f"web/index.html#!/configurationpage?name={config_page_name}"
-            if config_page_name
+            f"web/index.html#!/configurationpage?name={config_page}"
+            if config_page
             else "web/index.html#!/plugins"
         )
         root_url_key = chr(46) + "url"
@@ -356,16 +360,18 @@ def build_package(
                 }
             }
         }
-        ui_config_file = ui_dir / "config"
-        ui_config_file.write_text(
-            json.dumps(ui_config, indent=2) + "\n", encoding="utf-8"
+        config_file = ui_dir / "config"
+        config_file.write_text(
+            json.dumps(ui_config, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
         )
-        os.chmod(ui_config_file, 0o644)
-        payload_items.append("ui")
+        os.chmod(ui_dir, 0o755)
+        os.chmod(config_file, 0o644)
+        pkg_items.append("ui")
 
         package_tgz = stage / "package.tgz"
         subprocess.run(
-            ["tar", "--format=gnu", "-czf", str(package_tgz), "-C", str(payload_dir), *payload_items],
+            ["tar", "--format=gnu", "-czf", str(package_tgz), "-C", str(payload_dir), *pkg_items],
             check=True,
         )
 
@@ -408,6 +414,11 @@ def build_package(
             "changelog": f"Updated {display_name} to {version}.",
         }
 
+        for lang, text in translations.get("display_name", {}).items():
+            entry[f"dname_{lang}"] = text
+        for lang, text in translations.get("description", {}).items():
+            entry[f"desc_{lang}"] = text
+
         if thumbnails:
             entry["thumbnail"] = thumbnails
         return entry
@@ -418,8 +429,7 @@ def main():
     maintainer = config.get("maintainer", "Maintainer")
     repo_url = config.get("repo_url", "").rstrip("/")
     pages_url = config.get("pages_url", "").rstrip("/")
-    build_num = get_build_number()
-    print(f"Using SPK build suffix: -{build_num}")
+    build_num = resolve_build_suffix()
 
     if DIST_DIR.exists():
         shutil.rmtree(DIST_DIR)
@@ -438,7 +448,7 @@ def main():
         "keyrings": [],
     }
     (DIST_DIR / "index.json").write_text(
-        json.dumps(index_data, indent=2), encoding="utf-8"
+        json.dumps(index_data, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
     live_versions = fetch_live_versions(repo_url, pages_url)
