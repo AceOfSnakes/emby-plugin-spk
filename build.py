@@ -383,9 +383,9 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str, 
         generate_ui_images(pkg_id, icon_72, icon_256, ui_dir / "images")
 
         target_url = (
-            f"web/index.html#!/configurationpage?name={config_page}"
+            f"/web/index.html#!/configurationpage?name={config_page}"
             if config_page
-            else "web/index.html#!/plugins"
+            else "/web/index.html#!/plugins"
         )
         root_url_key = chr(46) + "url"
         ui_config = {
@@ -435,8 +435,8 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str, 
         spk_url = f"{repo_url}/releases/download/{release_tag}/{spk_name}"
 
         en_changelog = f"Updated {display_name} to {version}."
-        if release_body:
-            en_changelog = f"{en_changelog} {release_body}"
+#        if release_body:
+#            en_changelog = f"{en_changelog} {release_body}"
 
         entry = {
             "package": pkg_id,
