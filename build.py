@@ -20,6 +20,7 @@ ROOT_DIR = Path(__file__).resolve().parent
 TEMPLATE_DIR = ROOT_DIR / "template"
 ICONS_DIR = ROOT_DIR / "icons"
 LOCAL_DLLS_DIR = ROOT_DIR / "local_dlls"
+TRANSLATIONS_DIR = ROOT_DIR / "translations"
 DIST_DIR = ROOT_DIR / "dist"
 VERSION_FILE = ROOT_DIR / "VERSION"
 
@@ -271,11 +272,22 @@ def generate_ui_images(pkg_id: str, icon_72: Path, icon_256: Path, ui_images_dir
                 shutil.copy2(base_src, out_path)
 
 
+def load_plugin_translations(pkg_id: str) -> dict:
+    tfile = TRANSLATIONS_DIR / f"{pkg_id}.json"
+    if tfile.is_file():
+        try:
+            return json.loads(tfile.read_text(encoding="utf-8"))
+        except Exception as exc:
+            print(f"  [WARN] Failed reading {tfile}: {exc}")
+    return {}
+
+
 def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str, build_num: str) -> dict:
     pkg_id = plugin["id"]
     display_name = plugin["display_name"]
     description = plugin.get("description", f"{display_name} plugin for Emby Server.")
     source = plugin.get("source", "local")
+    translations = load_plugin_translations(pkg_id)
 
     print(f"Building {pkg_id} ({display_name})...")
 
@@ -333,6 +345,10 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str, 
             f'dsmuidir="ui"\n'
             f'dsmappname="{dsm_app_name}"\n'
         )
+        for lang, text in sorted(translations.get("description", {}).items()):
+            info_text += f'description_{lang}="{text.replace(chr(34), chr(92) + chr(34))}"\n'
+        for lang, text in sorted(translations.get("display_name", {}).items()):
+            info_text += f'displayname_{lang}="{text.replace(chr(34), chr(92) + chr(34))}"\n'
         (stage / "INFO").write_text(info_text, encoding="utf-8")
 
         icon_72 = ICONS_DIR / f"{pkg_id}_72.png"
