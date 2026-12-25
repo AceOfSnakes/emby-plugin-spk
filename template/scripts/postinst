@@ -4,63 +4,65 @@ CFG_FILE="/var/packages/EmbyServer/var/.emby_spk_restart_cfg"
 PACKAGES=""
 LANG_DIR=""
 for d in "${SYNOPKG_PKGDEST}/lang" "${SYNOPKG_PKGDEST}/WIZARD_UIFILES/lang" "$(dirname "$0")/../WIZARD_UIFILES/lang"; do
-if [ -d "$d" ]; then
-LANG_DIR="$d"
-break
-fi
+    if [ -d "$d" ]; then
+        LANG_DIR="$d"
+        break
+    fi
 done
 if [ -n "$LANG_DIR" ]; then
-[ -f "${LANG_DIR}/enu.sh" ] && . "${LANG_DIR}/enu.sh"
-[ -n "$SYNOPKG_DSM_LANGUAGE" ] && [ -f "${LANG_DIR}/${SYNOPKG_DSM_LANGUAGE}.sh" ] && . "${LANG_DIR}/${SYNOPKG_DSM_LANGUAGE}.sh"
+    [ -f "${LANG_DIR}/enu.sh" ] && . "${LANG_DIR}/enu.sh"
+    [ -n "$SYNOPKG_DSM_LANGUAGE" ] && [ -f "${LANG_DIR}/${SYNOPKG_DSM_LANGUAGE}.sh" ] && . "${LANG_DIR}/${SYNOPKG_DSM_LANGUAGE}.sh"
 fi
 if [ ! -d "$EMBY_PLUGINS" ]; then
-printf "${MSG_NO_PLUGINS_DIR:-Emby Server plugins directory not found (%s).}\n" "$EMBY_PLUGINS" >> "$SYNOPKG_TEMP_LOGFILE"
-exit 1
+    printf "${MSG_NO_PLUGINS_DIR:-Emby Server plugins directory not found (%s).}\n" "$EMBY_PLUGINS" >>"$SYNOPKG_TEMP_LOGFILE"
+    exit 1
 fi
 for dll in "${SYNOPKG_PKGDEST}"/*.dll; do
-if [ -f "$dll" ]; then
-name=$(basename "$dll")
-target="${EMBY_PLUGINS}/${name}"
-rm -f "$target"
-cp -f "$dll" "$target"
-chmod 644 "$target"
-PACKAGES="${PACKAGES:+${PACKAGES}, }${name}"
-fi
+    if [ -f "$dll" ]; then
+        name=$(basename "$dll")
+        target="${EMBY_PLUGINS}/${name}"
+        rm -f "$target"
+        cp -f "$dll" "$target"
+        chmod 644 "$target"
+        PACKAGES="${PACKAGES:+${PACKAGES}, }${name}"
+    fi
 done
 if [ -z "$PACKAGES" ]; then
-printf "${MSG_NO_DLLS:-No plugin DLL files found in package.}\n" >> "$SYNOPKG_TEMP_LOGFILE"
-exit 1
+    printf "${MSG_NO_DLLS:-No plugin DLL files found in package.}\n" >>"$SYNOPKG_TEMP_LOGFILE"
+    exit 1
 fi
 if [ -f "$CFG_FILE" ]; then
-. "$CFG_FILE"
+    . "$CFG_FILE"
 fi
 [ "${wizard_emby_api_key+set}" = set ] && API_KEY="$wizard_emby_api_key"
 [ -n "$wizard_emby_port" ] && PORT="$wizard_emby_port"
 PORT="${PORT:-8096}"
 if [ -n "$API_KEY" ]; then
-mkdir -p "$(dirname "$CFG_FILE")"
-printf "API_KEY='%s'\nPORT='%s'\n" "$API_KEY" "$PORT" > "$CFG_FILE"
-chmod 600 "$CFG_FILE"
-if curl -sf -X POST "http://localhost:${PORT}/emby/System/Restart" 
--H "X-Emby-Token: ${API_KEY}" >/dev/null 2>&1; then
-if [ "$SYNOPKG_PKG_STATUS" = "UPGRADE" ]; then
-printf "${MSG_UPGRADED_RESTART:-Upgraded (%s). Emby Server is restarting now.}\n" "$PACKAGES" >> "$SYNOPKG_TEMP_LOGFILE"
+    mkdir -p "$(dirname "$CFG_FILE")"
+    printf "API_KEY='%s'\nPORT='%s'\n" "$API_KEY" "$PORT" >"$CFG_FILE"
+    chmod 600 "$CFG_FILE"
+    if
+        curl -sf -X POST "http://localhost:${PORT}/emby/System/Restart" \
+        -H "X-Emby-Token: ${API_KEY}" >/dev/null 2>&1
+    then
+        if [ "$SYNOPKG_PKG_STATUS" = "UPGRADE" ]; then
+            printf "${MSG_UPGRADED_RESTART:-Upgraded (%s). Emby Server is restarting now.}\n" "$PACKAGES" >>"$SYNOPKG_TEMP_LOGFILE"
+        else
+            printf "${MSG_INSTALLED_RESTART:-Installed (%s). Emby Server is restarting now.}\n" "$PACKAGES" >>"$SYNOPKG_TEMP_LOGFILE"
+        fi
+    else
+        if [ "$SYNOPKG_PKG_STATUS" = "UPGRADE" ]; then
+            printf "${MSG_UPGRADED_RESTART_FAIL:-Upgraded (%s), but automatic Emby restart failed. Please restart Emby Server manually.}\n" "$PACKAGES" >>"$SYNOPKG_TEMP_LOGFILE"
+        else
+            printf "${MSG_INSTALLED_RESTART_FAIL:-Installed (%s), but automatic Emby restart failed. Please restart Emby Server manually.}\n" "$PACKAGES" >>"$SYNOPKG_TEMP_LOGFILE"
+        fi
+    fi
 else
-printf "${MSG_INSTALLED_RESTART:-Installed (%s). Emby Server is restarting now.}\n" "$PACKAGES" >> "$SYNOPKG_TEMP_LOGFILE"
-fi
-else
-if [ "$SYNOPKG_PKG_STATUS" = "UPGRADE" ]; then
-printf "${MSG_UPGRADED_RESTART_FAIL:-Upgraded (%s), but automatic Emby restart failed. Please restart Emby Server manually.}\n" "$PACKAGES" >> "$SYNOPKG_TEMP_LOGFILE"
-else
-printf "${MSG_INSTALLED_RESTART_FAIL:-Installed (%s), but automatic Emby restart failed. Please restart Emby Server manually.}\n" "$PACKAGES" >> "$SYNOPKG_TEMP_LOGFILE"
-fi
-fi
-else
-rm -f "$CFG_FILE"
-if [ "$SYNOPKG_PKG_STATUS" = "UPGRADE" ]; then
-printf "${MSG_UPGRADED_MANUAL:-Upgraded (%s). Please restart Emby Server manually to activate.}\n" "$PACKAGES" >> "$SYNOPKG_TEMP_LOGFILE"
-else
-printf "${MSG_INSTALLED_MANUAL:-Installed (%s). Please restart Emby Server manually to activate.}\n" "$PACKAGES" >> "$SYNOPKG_TEMP_LOGFILE"
-fi
+    rm -f "$CFG_FILE"
+    if [ "$SYNOPKG_PKG_STATUS" = "UPGRADE" ]; then
+        printf "${MSG_UPGRADED_MANUAL:-Upgraded (%s). Please restart Emby Server manually to activate.}\n" "$PACKAGES" >>"$SYNOPKG_TEMP_LOGFILE"
+    else
+        printf "${MSG_INSTALLED_MANUAL:-Installed (%s). Please restart Emby Server manually to activate.}\n" "$PACKAGES" >>"$SYNOPKG_TEMP_LOGFILE"
+    fi
 fi
 exit 0

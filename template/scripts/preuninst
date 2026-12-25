@@ -17,5 +17,5 @@ if [ -n "$SYNOPKG_PKGDEST" ] && [ -d "$EMBY_PLUGINS" ]; then
     done
 fi
 
-printf "%s\n" "$REMOVED" > "$REMOVED_FILE" 2>/dev/null
+printf "%s\n" "$REMOVED" >"$REMOVED_FILE" 2>/dev/null
 exit 0
