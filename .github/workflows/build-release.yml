@@ -36,6 +36,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f packages HEAD
+          git push -f origin packages
+
           if ! gh release view packages >/dev/null 2>&1; then
             gh release create packages --title "Emby Synology Packages" --notes "Automated Synology DSM 7 SPK packages for Emby Server."
           fi
