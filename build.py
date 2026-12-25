@@ -66,7 +66,8 @@ def flatten_text(raw_text: str) -> str:
     if not raw_text:
         return ""
     no_html = re.sub(r"<[^>]+>", " ", raw_text)
-    return re.sub(r"\s+", " ", no_html).strip()
+    no_md = re.sub(r"[*_`]+", "", no_html)
+    return re.sub(r"\s+", " ", no_md).strip()
 
 
 def find_config_page_name(dll_files: list[Path]) -> str | None:
@@ -108,6 +109,37 @@ def load_plugin_translations(pkg_id: str) -> dict:
         except Exception as exc:
             print(f"  [WARN] Failed to load translations from {t_file.name}: {exc}")
     return {}
+
+
+def escape_dsm_string(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
+
+
+def write_ui_texts(ui_dir: Path, display_name: str, translations: dict):
+    texts_dir = ui_dir / "texts"
+    texts_dir.mkdir(parents=True, exist_ok=True)
+    os.chmod(texts_dir, 0o755)
+
+    lang_titles = {"enu": display_name}
+    for lang, text in translations.get("display_name", {}).items():
+        if text:
+            lang_titles[lang] = text
+
+    for lang, title in lang_titles.items():
+        lang_dir = texts_dir / lang
+        lang_dir.mkdir(parents=True, exist_ok=True)
+        os.chmod(lang_dir, 0o755)
+
+        safe_title = escape_dsm_string(title)
+        safe_desc = escape_dsm_string(f"{title} settings in Emby")
+        strings_content = (
+            "[app]\n"
+            f'title="{safe_title}"\n'
+            f'desc="{safe_desc}"\n'
+        )
+        strings_file = lang_dir / "strings"
+        strings_file.write_text(strings_content, encoding="utf-8")
+        os.chmod(strings_file, 0o644)
 
 
 def fetch_github_release(repo: str, asset_pattern, work_dir: Path, build_num: str):
@@ -350,6 +382,8 @@ def build_package(
 
         ui_dir = payload_dir / "ui"
         ui_dir.mkdir()
+        write_ui_texts(ui_dir, display_name, translations)
+
         target_url = (
             f"web/index.html#!/configurationpage?name={config_page}"
             if config_page
@@ -361,8 +395,8 @@ def build_package(
                 dsm_app_name: {
                     "type": "url",
                     "allUsers": True,
-                    "title": display_name,
-                    "desc": f"{display_name} settings in Emby",
+                    "title": "app:title",
+                    "desc": "app:desc",
                     "protocol": "http",
                     "port": "8096",
                     "url": target_url,
@@ -426,16 +460,6 @@ def build_package(
             "maintainer_url": pkg_maintainer_url,
             "changelog": default_changelog,
         }
-
-        for lang, text in translations.get("display_name", {}).items():
-            entry[f"dname_{lang}"] = text
-        for lang, text in translations.get("description", {}).items():
-            entry[f"desc_{lang}"] = text
-        for lang, text in translations.get("changelog", {}).items():
-            localized_log = text.format(version=version)
-            if release_body:
-                localized_log = f"{localized_log} {release_body}"
-            entry[f"changelog_{lang}"] = localized_log
 
         if thumbnails:
             entry["thumbnail"] = thumbnails
