@@ -395,8 +395,7 @@ def main():
             print(f"  [WARN] Skipped {plugin.get('id')}: {exc}")
 
     index_data = {
-        "packages": feed_packages,
-        "keyrings": [],
+        "packages": feed_packages
     }
     (DIST_DIR / "index.json").write_text(
         json.dumps(index_data, indent=2), encoding="utf-8"
