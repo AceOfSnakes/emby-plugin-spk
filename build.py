@@ -142,6 +142,53 @@ def write_ui_texts(ui_dir: Path, display_name: str, translations: dict):
         os.chmod(strings_file, 0o644)
 
 
+def copy_ui_icons(ui_dir: Path, pkg_id: str, icon_72: Path, icon_256: Path) -> str | None:
+    images_dir = ui_dir / "images"
+    images_dir.mkdir(parents=True, exist_ok=True)
+    os.chmod(images_dir, 0o755)
+
+    slug = pkg_id.lower()
+    has_any = False
+
+    # Check for explicit size variants in icons/<pkg_id>_<size>.png or icons/PACKAGE_ICON_<size>.PNG
+    size_sources = {
+        16: [ICONS_DIR / f"{pkg_id}_16.png", ICONS_DIR / "PACKAGE_ICON_16.PNG", icon_72, icon_256],
+        24: [ICONS_DIR / f"{pkg_id}_24.png", ICONS_DIR / "PACKAGE_ICON_24.PNG", icon_72, icon_256],
+        32: [ICONS_DIR / f"{pkg_id}_32.png", ICONS_DIR / "PACKAGE_ICON_32.PNG", icon_72, icon_256],
+        48: [ICONS_DIR / f"{pkg_id}_48.png", ICONS_DIR / "PACKAGE_ICON_48.PNG", icon_72, icon_256],
+        64: [ICONS_DIR / f"{pkg_id}_64.png", ICONS_DIR / "PACKAGE_ICON_64.PNG", icon_72, icon_256],
+        72: [icon_72, icon_256],
+        256: [icon_256, icon_72],
+    }
+
+    pil_image = None
+    try:
+        from PIL import Image
+        pil_image = Image
+    except ImportError:
+        pil_image = None
+
+    for size, candidates in size_sources.items():
+        chosen = next((c for c in candidates if c and c.is_file()), None)
+        if not chosen:
+            continue
+        dest = images_dir / f"{slug}_{size}.png"
+        if pil_image is not None:
+            with pil_image.open(chosen) as img:
+                rgba = img.convert("RGBA")
+                if rgba.size != (size, size):
+                    rgba = rgba.resize((size, size), pil_image.Resampling.LANCZOS)
+                rgba.save(dest, format="PNG")
+        else:
+            shutil.copy2(chosen, dest)
+        os.chmod(dest, 0o644)
+        has_any = True
+
+    if not has_any:
+        return None
+    return f"images/{slug}_{{0}}.png"
+
+
 def fetch_github_release(repo: str, asset_pattern, work_dir: Path, build_num: str):
     api_url = "https://" + "api.github" + ".com/repos/" + repo + "/releases/latest"
     headers = {
@@ -383,6 +430,7 @@ def build_package(
         ui_dir = payload_dir / "ui"
         ui_dir.mkdir()
         write_ui_texts(ui_dir, display_name, translations)
+        icon_pattern = copy_ui_icons(ui_dir, pkg_id, icon_72, icon_256)
 
         target_url = (
             f"web/index.html#!/configurationpage?name={config_page}"
@@ -390,17 +438,21 @@ def build_package(
             else "web/index.html#!/plugins"
         )
         root_url_key = chr(46) + "url"
+        app_entry = {
+            "type": "url",
+            "allUsers": True,
+            "title": "app:title",
+            "desc": "app:desc",
+            "protocol": "http",
+            "port": "8096",
+            "url": target_url,
+        }
+        if icon_pattern:
+            app_entry["icon"] = icon_pattern
+
         ui_config = {
             root_url_key: {
-                dsm_app_name: {
-                    "type": "url",
-                    "allUsers": True,
-                    "title": "app:title",
-                    "desc": "app:desc",
-                    "protocol": "http",
-                    "port": "8096",
-                    "url": target_url,
-                }
+                dsm_app_name: app_entry
             }
         }
         config_file = ui_dir / "config"
