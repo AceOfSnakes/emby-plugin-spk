@@ -46,5 +46,29 @@
     "chs": "适用于 Emby Server 的 Kinopoisk.ru 预告片频道和片头下载器。",
     "cht": "適用於 Emby Server 的 Kinopoisk.ru 預告片頻道與片頭下載器。",
     "tha": "ช่องตัวอย่างภาพยนตร์จาก Kinopoisk.ru และตัวดาวน์โหลดอินโทรสำหรับ Emby Server"
+  },
+  "changelog": {
+    "rus": "Обновление Emby Кинопоиск Трейлеры до версии {version}.",
+    "ukr": "Оновлення Emby Кінопошук Трейлери до версії {version}.",
+    "ger": "Emby Kinopoisk-Trailer auf Version {version} aktualisiert.",
+    "fre": "Mise à jour d'Emby Bandes-annonces Kinopoisk vers la version {version}.",
+    "spn": "Actualización de Emby Tráileres de Kinopoisk a la versión {version}.",
+    "ita": "Aggiornamento di Emby Trailer Kinopoisk alla versione {version}.",
+    "nld": "Emby Kinopoisk-trailers bijgewerkt naar versie {version}.",
+    "plk": "Zaktualizowano Emby Zwiastuny Kinopoisk do wersji {version}.",
+    "csy": "Aktualizace Emby Upoutávky Kinopoisk na verzi {version}.",
+    "hun": "Az Emby Kinopoisk Előzetesek frissítése a(z) {version} verzióra.",
+    "dan": "Opdateret Emby Kinopoisk-trailere til version {version}.",
+    "nor": "Oppdatert Emby Kinopoisk-trailere til versjon {version}.",
+    "sve": "Uppdaterade Emby Kinopoisk-trailrar till version {version}.",
+    "fin": "Päivitetty Emby Kinopoisk-trailerit versioon {version}.",
+    "ptb": "Atualização do Emby Trailers do Kinopoisk para a versão {version}.",
+    "ptg": "Atualização do Emby Trailers do Kinopoisk para a versão {version}.",
+    "trk": "Emby Kinopoisk Fragmanları {version} sürümüne güncellendi.",
+    "jpn": "Emby Kinopoisk 予告編 をバージョン {version} に更新しました。",
+    "krn": "Emby Kinopoisk 예고편이 {version} 버전으로 업데이트되었습니다.",
+    "chs": "将 Emby Kinopoisk 预告片 更新至版本 {version}。",
+    "cht": "將 Emby Kinopoisk 預告片 更新至版本 {version}。",
+    "tha": "อัปเดต Emby ตัวอย่างภาพยนตร์ Kinopoisk เป็นเวอร์ชัน {version}"
   }
 }

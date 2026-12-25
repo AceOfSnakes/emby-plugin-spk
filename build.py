@@ -62,6 +62,13 @@ def normalize_dsm_version(raw_tag: str, build_num: str) -> str:
     return f"{base}-{build_num}"
 
 
+def flatten_text(raw_text: str) -> str:
+    if not raw_text:
+        return ""
+    no_html = re.sub(r"<[^>]+>", " ", raw_text)
+    return re.sub(r"\s+", " ", no_html).strip()
+
+
 def find_config_page_name(dll_files: list[Path]) -> str | None:
     ascii_url_re = re.compile(rb"configurationpage\?name=([A-Za-z0-9_.-]+)", re.IGNORECASE)
     utf16_prefix = re.escape("configurationpage?name=".encode("utf-16le"))
@@ -118,6 +125,7 @@ def fetch_github_release(repo: str, asset_pattern, work_dir: Path, build_num: st
         release = json.loads(resp.read().decode("utf-8"))
 
     tag = release.get("tag_name", "1.0.0")
+    release_body = flatten_text(release.get("body", ""))
     assets = release.get("assets", [])
 
     patterns = asset_pattern if isinstance(asset_pattern, list) else [asset_pattern]
@@ -159,7 +167,7 @@ def fetch_github_release(repo: str, asset_pattern, work_dir: Path, build_num: st
     if not dll_files:
         raise RuntimeError(f"No .dll extracted from {repo}")
 
-    return normalize_dsm_version(tag, build_num), dll_files
+    return normalize_dsm_version(tag, build_num), dll_files, release_body
 
 
 def fetch_live_versions(repo_url: str, pages_url: str) -> dict:
@@ -249,8 +257,9 @@ def build_package(
         dl_dir = tmp_path / "dl"
         dl_dir.mkdir()
 
+        release_body = ""
         if source == "github":
-            version, dll_files = fetch_github_release(
+            version, dll_files, release_body = fetch_github_release(
                 plugin["repo"], plugin.get("asset_pattern", ".dll"), dl_dir, build_num
             )
         else:
@@ -396,6 +405,10 @@ def build_package(
         release_tag = os.environ.get("RELEASE_TAG", "packages")
         spk_url = f"{repo_url}/releases/download/{release_tag}/{spk_name}"
 
+        default_changelog = f"Updated {display_name} to {version}."
+        if release_body:
+            default_changelog = f"{default_changelog} {release_body}"
+
         entry = {
             "package": pkg_id,
             "version": version,
@@ -411,13 +424,18 @@ def build_package(
             "distributor_url": "https://github.com/AceOfSnakes/emby-plugin-spk",
             "maintainer": pkg_maintainer,
             "maintainer_url": pkg_maintainer_url,
-            "changelog": f"Updated {display_name} to {version}.",
+            "changelog": default_changelog,
         }
 
         for lang, text in translations.get("display_name", {}).items():
             entry[f"dname_{lang}"] = text
         for lang, text in translations.get("description", {}).items():
             entry[f"desc_{lang}"] = text
+        for lang, text in translations.get("changelog", {}).items():
+            localized_log = text.format(version=version)
+            if release_body:
+                localized_log = f"{localized_log} {release_body}"
+            entry[f"changelog_{lang}"] = localized_log
 
         if thumbnails:
             entry["thumbnail"] = thumbnails
