@@ -15,7 +15,6 @@ ROOT_DIR = Path(__file__).resolve().parent
 TEMPLATE_DIR = ROOT_DIR / "template"
 ICONS_DIR = ROOT_DIR / "icons"
 LOCAL_DLLS_DIR = ROOT_DIR / "local_dlls"
-TRANSLATIONS_DIR = ROOT_DIR / "translations"
 VERSION_FILE = ROOT_DIR / "VERSION"
 DIST_DIR = ROOT_DIR / "dist"
 
@@ -99,47 +98,6 @@ def find_config_page_name(dll_files: list[Path]) -> str | None:
                 return candidate
 
     return None
-
-
-def load_plugin_translations(pkg_id: str) -> dict:
-    t_file = TRANSLATIONS_DIR / f"{pkg_id}.json"
-    if t_file.is_file():
-        try:
-            return json.loads(t_file.read_text(encoding="utf-8"))
-        except Exception as exc:
-            print(f"  [WARN] Failed to load translations from {t_file.name}: {exc}")
-    return {}
-
-
-def escape_dsm_string(value: str) -> str:
-    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
-
-
-def write_ui_texts(ui_dir: Path, display_name: str, translations: dict):
-    texts_dir = ui_dir / "texts"
-    texts_dir.mkdir(parents=True, exist_ok=True)
-    os.chmod(texts_dir, 0o755)
-
-    lang_titles = {"enu": display_name}
-    for lang, text in translations.get("display_name", {}).items():
-        if text:
-            lang_titles[lang] = text
-
-    for lang, title in lang_titles.items():
-        lang_dir = texts_dir / lang
-        lang_dir.mkdir(parents=True, exist_ok=True)
-        os.chmod(lang_dir, 0o755)
-
-        safe_title = escape_dsm_string(title)
-        safe_desc = escape_dsm_string(f"{title} settings in Emby")
-        strings_content = (
-            "[app]\n"
-            f'title="{safe_title}"\n'
-            f'desc="{safe_desc}"\n'
-        )
-        strings_file = lang_dir / "strings"
-        strings_file.write_text(strings_content, encoding="utf-8")
-        os.chmod(strings_file, 0o644)
 
 
 def copy_ui_icons(ui_dir: Path, pkg_id: str, icon_72: Path, icon_256: Path) -> str | None:
@@ -326,7 +284,6 @@ def build_package(
     display_name = plugin["display_name"]
     description = plugin.get("description", f"{display_name} plugin for Emby Server.")
     source = plugin.get("source", "local")
-    translations = load_plugin_translations(pkg_id)
 
     print(f"Building {pkg_id} ({display_name})...")
 
@@ -421,7 +378,6 @@ def build_package(
 
         ui_dir = payload_dir / "ui"
         ui_dir.mkdir()
-        write_ui_texts(ui_dir, display_name, translations)
         icon_pattern = copy_ui_icons(ui_dir, pkg_id, icon_72, icon_256)
 
         target_url = (
@@ -433,8 +389,8 @@ def build_package(
         app_entry = {
             "type": "url",
             "allUsers": True,
-            "title": "app:title",
-            "desc": "app:desc",
+            "title": display_name,
+            "desc": f"{display_name} settings in Emby",
             "protocol": "http",
             "port": "8096",
             "url": target_url,
