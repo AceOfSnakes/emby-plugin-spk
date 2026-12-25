@@ -98,7 +98,7 @@ def find_config_page_name(dll_paths: list) -> str:
         m16 = utf16_pattern.search(data)
         if m16:
             try:
-                candidate = m16.group(1).decode("utf-16le").strip()
+                candidate = m16.group(1).decode("utf-16le").strip().rsplit(".", 1)[-1]
                 if candidate:
                     return candidate
             except Exception:
@@ -106,17 +106,16 @@ def find_config_page_name(dll_paths: list) -> str:
 
         m8 = ascii_pattern.search(data)
         if m8:
-            candidate = m8.group(1).decode("ascii", errors="ignore").strip()
+            candidate = m8.group(1).decode("ascii", errors="ignore").strip().rsplit(".", 1)[-1]
             if candidate:
                 return candidate
 
         for m_html in html_pattern.finditer(data):
-            candidate = m_html.group(1).decode("ascii", errors="ignore").strip()
+            candidate = m_html.group(1).decode("ascii", errors="ignore").strip().rsplit(".", 1)[-1]
             if candidate and candidate.lower() not in ("index", "web"):
                 return candidate
 
     return ""
-
 
 def fetch_github_release(repo: str, asset_pattern, work_dir: Path, build_num: str):
     api_url = "https://api.github.com/repos/" + repo + "/releases/latest"
