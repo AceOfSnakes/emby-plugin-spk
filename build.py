@@ -11,24 +11,31 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+
 ROOT_DIR = Path(__file__).resolve().parent
 TEMPLATE_DIR = ROOT_DIR / "template"
 ICONS_DIR = ROOT_DIR / "icons"
 LOCAL_DLLS_DIR = ROOT_DIR / "local_dlls"
-VERSION_FILE = ROOT_DIR / "VERSION"
 DIST_DIR = ROOT_DIR / "dist"
+VERSION_FILE = ROOT_DIR / "VERSION"
+
+ICON_SIZES = (16, 24, 32, 48, 64, 72, 256)
 
 
-def resolve_build_suffix() -> str:
+def resolve_build_num() -> str:
     env_num = os.environ.get("BUILD_NUMBER", "").strip()
     if env_num.isdigit():
-        return f"{int(env_num):05d}"
+        return env_num.zfill(5)
 
     if VERSION_FILE.is_file():
         raw = VERSION_FILE.read_text(encoding="utf-8").strip()
-        m = re.search(r"(\d+)", raw)
-        if m:
-            return f"{int(m.group(1)):05d}"
+        match = re.search(r"(\d+)", raw)
+        if match:
+            return match.group(1).zfill(5)
 
     try:
         res = subprocess.run(
@@ -39,9 +46,9 @@ def resolve_build_suffix() -> str:
             check=True,
         )
         tag = res.stdout.strip()
-        m = re.search(r"(\d+)(?!.*\d)", tag)
-        if m:
-            return f"{int(m.group(1)):05d}"
+        nums = re.findall(r"\d+", tag)
+        if nums:
+            return nums[-1].zfill(5)
     except Exception:
         pass
 
@@ -61,93 +68,58 @@ def normalize_dsm_version(raw_tag: str, build_num: str) -> str:
     return f"{base}-{build_num}"
 
 
-def flatten_text(raw_text: str) -> str:
-    if not raw_text:
+def flatten_text(text: str) -> str:
+    if not text:
         return ""
-    no_html = re.sub(r"<[^>]+>", " ", raw_text)
-    no_md = re.sub(r"[*_`]+", "", no_html)
-    return re.sub(r"\s+", " ", no_md).strip()
+    cleaned = re.sub(r"<[^>]+>", " ", text)
+    cleaned = cleaned.replace("**", "").replace("*", "").replace("`", "")
+    cleaned = re.sub(r"[\r\n]+", " ", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
 
 
-def find_config_page_name(dll_files: list[Path]) -> str | None:
-    ascii_url_re = re.compile(rb"configurationpage\?name=([A-Za-z0-9_.-]+)", re.IGNORECASE)
+def find_config_page_name(dll_paths: list) -> str:
     utf16_prefix = re.escape("configurationpage?name=".encode("utf-16le"))
-    utf16_url_re = re.compile(
-        utf16_prefix + rb"((?:[A-Za-z0-9_.-]\x00)+)",
+    utf16_pattern = re.compile(
+        utf16_prefix + b"((?:[A-Za-z0-9_.-]\x00)+)",
         re.IGNORECASE,
     )
-    html_res_re = re.compile(rb"\.([A-Za-z0-9_-]+)\.html\b", re.IGNORECASE)
+    ascii_pattern = re.compile(
+        rb"configurationpage\?name=([A-Za-z0-9_.-]+)",
+        re.IGNORECASE,
+    )
+    html_pattern = re.compile(
+        rb"([A-Za-z0-9_.-]+)\.html",
+        re.IGNORECASE,
+    )
 
-    for dll_path in dll_files:
-        try:
-            data = dll_path.read_bytes()
-        except Exception:
-            continue
+    for dll_path in dll_paths:
+        data = dll_path.read_bytes()
 
-        m = ascii_url_re.search(data)
-        if m:
-            return m.group(1).decode("ascii", errors="ignore")
-
-        m16 = utf16_url_re.search(data)
+        m16 = utf16_pattern.search(data)
         if m16:
-            return m16.group(1).decode("utf-16le", errors="ignore")
+            try:
+                candidate = m16.group(1).decode("utf-16le").strip()
+                if candidate:
+                    return candidate
+            except Exception:
+                pass
 
-        for hm in html_res_re.finditer(data):
-            candidate = hm.group(1).decode("ascii", errors="ignore")
-            if candidate.lower() not in ("index", "config", "settings"):
+        m8 = ascii_pattern.search(data)
+        if m8:
+            candidate = m8.group(1).decode("ascii", errors="ignore").strip()
+            if candidate:
                 return candidate
 
-    return None
+        for m_html in html_pattern.finditer(data):
+            candidate = m_html.group(1).decode("ascii", errors="ignore").strip()
+            if candidate and candidate.lower() not in ("index", "web"):
+                return candidate
 
-
-def copy_ui_icons(ui_dir: Path, pkg_id: str, icon_72: Path, icon_256: Path) -> str | None:
-    images_dir = ui_dir / "images"
-    images_dir.mkdir(parents=True, exist_ok=True)
-    os.chmod(images_dir, 0o755)
-
-    slug = pkg_id.lower()
-    has_any = False
-
-    size_sources = {
-        16: [ICONS_DIR / f"{pkg_id}_16.png", ICONS_DIR / "PACKAGE_ICON_16.PNG", icon_72, icon_256],
-        24: [ICONS_DIR / f"{pkg_id}_24.png", ICONS_DIR / "PACKAGE_ICON_24.PNG", icon_72, icon_256],
-        32: [ICONS_DIR / f"{pkg_id}_32.png", ICONS_DIR / "PACKAGE_ICON_32.PNG", icon_72, icon_256],
-        48: [ICONS_DIR / f"{pkg_id}_48.png", ICONS_DIR / "PACKAGE_ICON_48.PNG", icon_72, icon_256],
-        64: [ICONS_DIR / f"{pkg_id}_64.png", ICONS_DIR / "PACKAGE_ICON_64.PNG", icon_72, icon_256],
-        72: [icon_72, icon_256],
-        256: [icon_256, icon_72],
-    }
-
-    pil_image = None
-    try:
-        from PIL import Image
-        pil_image = Image
-    except ImportError:
-        pil_image = None
-
-    for size, candidates in size_sources.items():
-        chosen = next((c for c in candidates if c and c.is_file()), None)
-        if not chosen:
-            continue
-        dest = images_dir / f"{slug}_{size}.png"
-        if pil_image is not None:
-            with pil_image.open(chosen) as img:
-                rgba = img.convert("RGBA")
-                if rgba.size != (size, size):
-                    rgba = rgba.resize((size, size), pil_image.Resampling.LANCZOS)
-                rgba.save(dest, format="PNG")
-        else:
-            shutil.copy2(chosen, dest)
-        os.chmod(dest, 0o644)
-        has_any = True
-
-    if not has_any:
-        return None
-    return f"images/{slug}_{{0}}.png"
+    return ""
 
 
 def fetch_github_release(repo: str, asset_pattern, work_dir: Path, build_num: str):
-    api_url = "https://" + "api.github" + ".com/repos/" + repo + "/releases/latest"
+    api_url = "https://api.github.com/repos/" + repo + "/releases/latest"
     headers = {
         "Accept": "application/vnd.github+json",
         "User-Agent": "emby-spk-builder",
@@ -226,11 +198,7 @@ def fetch_live_versions(repo_url: str, pages_url: str) -> dict:
     m = re.search(r"github\.com/([^/]+/[^/]+)", repo_url)
     if m:
         owner_repo = m.group(1)
-        api_url = (
-            "https://"
-            + "api.github"
-            + f".com/repos/{owner_repo}/releases/tags/packages"
-        )
+        api_url = f"https://api.github.com/repos/{owner_repo}/releases/tags/packages"
         headers = {
             "Accept": "application/vnd.github+json",
             "User-Agent": "emby-spk-builder",
@@ -263,7 +231,7 @@ def set_tree_permissions(base: Path):
             os.chmod(root_path / d, 0o755)
         for f in files:
             fpath = root_path / f
-            if root_path.name in ("scripts", "WIZARD_UIFILES") and fpath.suffix != ".json":
+            if root_path.name in ("scripts", "WIZARD_UIFILES") and fpath.suffix == ".sh":
                 os.chmod(fpath, 0o755)
             else:
                 os.chmod(fpath, 0o644)
@@ -277,9 +245,34 @@ def md5_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def build_package(
-    plugin: dict, maintainer: str, repo_url: str, pages_url: str, build_num: str
-) -> dict:
+def generate_ui_images(pkg_id: str, icon_72: Path, icon_256: Path, ui_images_dir: Path):
+    ui_images_dir.mkdir(parents=True, exist_ok=True)
+    base_src = icon_256 if icon_256.is_file() else icon_72
+
+    for size in ICON_SIZES:
+        out_path = ui_images_dir / f"{pkg_id}_{size}.png"
+        explicit = ICONS_DIR / f"{pkg_id}_{size}.png"
+        if explicit.is_file():
+            shutil.copy2(explicit, out_path)
+            continue
+
+        if size == 72 and icon_72.is_file():
+            shutil.copy2(icon_72, out_path)
+            continue
+        if size == 256 and icon_256.is_file():
+            shutil.copy2(icon_256, out_path)
+            continue
+
+        if base_src.is_file():
+            if Image is not None:
+                with Image.open(base_src) as im:
+                    resized = im.convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
+                    resized.save(out_path, format="PNG")
+            else:
+                shutil.copy2(base_src, out_path)
+
+
+def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str, build_num: str) -> dict:
     pkg_id = plugin["id"]
     display_name = plugin["display_name"]
     description = plugin.get("description", f"{display_name} plugin for Emby Server.")
@@ -307,9 +300,9 @@ def build_package(
             shutil.copy2(local_file, copied)
             dll_files = [copied]
 
-        config_page = plugin.get("config_page") or find_config_page_name(dll_files)
+        config_page = plugin.get("config_page", "").strip() or find_config_page_name(dll_files)
         if config_page:
-            print(f"  Detected settings page: {config_page}")
+            print(f"  Detected Emby settings page: {config_page}")
 
         stage = tmp_path / "stage"
         shutil.copytree(TEMPLATE_DIR, stage)
@@ -337,11 +330,10 @@ def build_package(
             f'displayname="{display_name}"\n'
             f'ctl_stop="no"\n'
             f'silent_upgrade="yes"\n'
+            f'install_dep_packages="EmbyServer"\n'
             f'dsmuidir="ui"\n'
             f'dsmappname="{dsm_app_name}"\n'
-            f'install_dep_packages="EmbyServer"\n'
         )
-
         (stage / "INFO").write_text(info_text, encoding="utf-8")
 
         icon_72 = ICONS_DIR / f"{pkg_id}_72.png"
@@ -369,16 +361,26 @@ def build_package(
 
         payload_dir = tmp_path / "payload"
         payload_dir.mkdir()
-        pkg_items = []
+        payload_items = []
         for dll in dll_files:
             dest_dll = payload_dir / dll.name
             shutil.copy2(dll, dest_dll)
             os.chmod(dest_dll, 0o644)
-            pkg_items.append(dll.name)
+            payload_items.append(dll.name)
+
+        wizard_lang_dir = stage / "WIZARD_UIFILES" / "lang"
+        if wizard_lang_dir.is_dir():
+            dest_lang_dir = payload_dir / "lang"
+            shutil.copytree(wizard_lang_dir, dest_lang_dir)
+            os.chmod(dest_lang_dir, 0o755)
+            for lang_file in dest_lang_dir.iterdir():
+                if lang_file.is_file():
+                    os.chmod(lang_file, 0o644)
+            payload_items.append("lang")
 
         ui_dir = payload_dir / "ui"
         ui_dir.mkdir()
-        icon_pattern = copy_ui_icons(ui_dir, pkg_id, icon_72, icon_256)
+        generate_ui_images(pkg_id, icon_72, icon_256, ui_dir / "images")
 
         target_url = (
             f"web/index.html#!/configurationpage?name={config_page}"
@@ -386,35 +388,28 @@ def build_package(
             else "web/index.html#!/plugins"
         )
         root_url_key = chr(46) + "url"
-        app_entry = {
-            "type": "url",
-            "allUsers": True,
-            "title": display_name,
-            "desc": f"{display_name} settings in Emby",
-            "protocol": "http",
-            "port": "8096",
-            "url": target_url,
-        }
-        if icon_pattern:
-            app_entry["icon"] = icon_pattern
-
         ui_config = {
             root_url_key: {
-                dsm_app_name: app_entry
+                dsm_app_name: {
+                    "type": "url",
+                    "allUsers": True,
+                    "title": display_name,
+                    "desc": f"{display_name} settings in Emby",
+                    "icon": f"images/{pkg_id}_{{0}}.png",
+                    "protocol": "http",
+                    "port": "8096",
+                    "url": target_url,
+                }
             }
         }
-        config_file = ui_dir / "config"
-        config_file.write_text(
-            json.dumps(ui_config, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
+        (ui_dir / "config").write_text(
+            json.dumps(ui_config, indent=2, ensure_ascii=False), encoding="utf-8"
         )
-        os.chmod(ui_dir, 0o755)
-        os.chmod(config_file, 0o644)
-        pkg_items.append("ui")
+        payload_items.append("ui")
 
         package_tgz = stage / "package.tgz"
         subprocess.run(
-            ["tar", "--format=gnu", "-czf", str(package_tgz), "-C", str(payload_dir), *pkg_items],
+            ["tar", "--format=gnu", "-czf", str(package_tgz), "-C", str(payload_dir), *payload_items],
             check=True,
         )
 
@@ -439,9 +434,9 @@ def build_package(
         release_tag = os.environ.get("RELEASE_TAG", "packages")
         spk_url = f"{repo_url}/releases/download/{release_tag}/{spk_name}"
 
-        default_changelog = f"Updated {display_name} to {version}."
-#        if release_body:
-#            default_changelog = f"{default_changelog} {release_body}"
+        en_changelog = f"Updated {display_name} to {version}."
+        if release_body:
+            en_changelog = f"{en_changelog} {release_body}"
 
         entry = {
             "package": pkg_id,
@@ -458,7 +453,7 @@ def build_package(
             "distributor_url": "https://github.com/AceOfSnakes/emby-plugin-spk",
             "maintainer": pkg_maintainer,
             "maintainer_url": pkg_maintainer_url,
-            "changelog": default_changelog,
+            "changelog": en_changelog,
         }
 
         if thumbnails:
@@ -471,7 +466,7 @@ def main():
     maintainer = config.get("maintainer", "Maintainer")
     repo_url = config.get("repo_url", "").rstrip("/")
     pages_url = config.get("pages_url", "").rstrip("/")
-    build_num = resolve_build_suffix()
+    build_num = resolve_build_num()
 
     if DIST_DIR.exists():
         shutil.rmtree(DIST_DIR)
@@ -502,7 +497,7 @@ def main():
         with open(gh_output, "a", encoding="utf-8") as f:
             f.write(f"changed={'true' if changed else 'false'}\n")
 
-    print(f"\nDone! Built {len(feed_packages)} package(s) into {DIST_DIR}/")
+    print(f"\nDone! Built {len(feed_packages)} package(s) into {DIST_DIR}/ (build={build_num})")
     print(f"Versions changed: {changed} (live={live_versions}, built={new_versions})")
 
 

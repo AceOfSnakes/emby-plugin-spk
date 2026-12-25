@@ -1,5 +1,4 @@
 #!/bin/sh
-SCRIPT_DIR=$(dirname "$0")
 CFG_FILE="/var/packages/EmbyServer/var/.emby_spk_restart_cfg"
 SAVED_KEY=""
 SAVED_PORT="8096"
@@ -10,30 +9,29 @@ if [ -f "$CFG_FILE" ]; then
     SAVED_PORT="${PORT:-8096}"
 fi
 
-. "${SCRIPT_DIR}/lang/enu.sh"
-if [ -n "${SYNOPKG_DSM_LANGUAGE}" ] && [ -f "${SCRIPT_DIR}/lang/${SYNOPKG_DSM_LANGUAGE}.sh" ]; then
-    . "${SCRIPT_DIR}/lang/${SYNOPKG_DSM_LANGUAGE}.sh"
-fi
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+[ -f "${SCRIPT_DIR}/lang/enu.sh" ] && . "${SCRIPT_DIR}/lang/enu.sh"
+[ -n "$SYNOPKG_DSM_LANGUAGE" ] && [ -f "${SCRIPT_DIR}/lang/${SYNOPKG_DSM_LANGUAGE}.sh" ] && . "${SCRIPT_DIR}/lang/${SYNOPKG_DSM_LANGUAGE}.sh"
 
 OUT_TARGET="${SYNOPKG_TEMP_LOGFILE:-/dev/stdout}"
 
 cat <<EOF > "$OUT_TARGET"
 [
     {
-        "step_title": "${INST_STEP_TITLE}",
+        "step_title": "${STR_INST_STEP_TITLE}",
         "items": [
             {
                 "type": "textfield",
-                "desc": "${INST_ITEM_DESC}",
+                "desc": "${STR_INST_ITEM_DESC}",
                 "subitems": [
                     {
                         "key": "wizard_emby_api_key",
-                        "desc": "${KEY_DESC}",
+                        "desc": "${STR_KEY_DESC}",
                         "defaultValue": "${SAVED_KEY}"
                     },
                     {
                         "key": "wizard_emby_port",
-                        "desc": "${PORT_DESC}",
+                        "desc": "${STR_PORT_DESC}",
                         "defaultValue": "${SAVED_PORT}"
                     }
                 ]
@@ -41,5 +39,3 @@ cat <<EOF > "$OUT_TARGET"
         ]
     }
 ]
-EOF
-exit 0
