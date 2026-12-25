@@ -4,7 +4,7 @@
 
 Native Synology Package Center (`.spk`) installers for third-party **Emby Server** plugins on **DSM 7.0+**.
 
-Each package installs its plugin `.dll` directly into Emby Server with proper `emby:emby` permissions, remembers your optional Emby API key across all plugins, and automatically restarts Emby Server after installation, upgrades, or removal.
+Each package installs its plugin `.dll` directly into Emby Server with proper `emby:emby` permissions, adds a direct shortcut to the plugin's settings page in the **DSM Main Menu**, remembers your optional Emby API key across all plugins, and automatically restarts Emby Server after installation, upgrades, or removal.
 
 ---
 
@@ -12,7 +12,8 @@ Each package installs its plugin `.dll` directly into Emby Server with proper `e
 
 | Package | Upstream Source | Description |
 | :--- | :--- | :--- |
-| **Emby Kinopoisk.ru** (`EmbyKinopoiskRu`) | [luzmane/emby.kinopoisk.ru](https://github.com/luzmane/emby.kinopoisk.ru) | Kinopoisk.ru metadata, ratings, and artwork provider for Emby Server. |
+| **Emby Kinopoisk.ru** (`EmbyKinopoiskRu`) | [luzmane/emby.kinopoisk.ru](https://github.com) | Kinopoisk.ru metadata, ratings, and artwork provider for Emby Server. |
+| **Emby Kinopoisk Trailers** (`EmbyKinopoiskTrailers`) | [luzmane/emby.kinopoisk.trailers](https://github.com/luzmane/emby.kinopoisk.trailers) | Kinopoisk.ru trailer channel and intro downloader for Emby Server. |
 
 ---
 
@@ -25,7 +26,7 @@ Each package installs its plugin `.dll` directly into Emby Server with proper `e
 
 ## Option 1: Install via Package Center Source (Recommended — Automatic Updates)
 
-Adding this repository as a Package Source lets you install plugins in one click and receive automatic update notifications inside DSM Package Center.
+Adding this repository as a Package Source lets you install plugins in one click and receive automatic updates inside DSM Package Center.
 
 1. Open **Package Center** in DSM.
 2. Click **Settings** (top-right gear/button) and go to the **Package Sources** tab.
@@ -50,15 +51,29 @@ Adding this repository as a Package Source lets you install plugins in one click
 
 ---
 
+## Configuring & Using Installed Plugins
+
+* **Quick Settings Shortcut:** Once installed, open the **DSM Main Menu** (top-left icon) and click the plugin's icon to jump straight to its configuration page inside Emby Server (default port `8096`).
+* **Emby Library Setup:** Enable the plugin in **Emby Dashboard → Library** (for metadata/artwork providers) or configure its API tokens under **Emby Dashboard → Plugins → My Plugins**.
+* *(Tip: For **Emby Kinopoisk.ru**, register your own personal API token for `poiskkino.dev` or `kinopoiskapiunofficial.tech` in the plugin settings to avoid hitting shared daily rate limits.)*
+
+---
+
 ## Updating & Uninstalling
 
-* **Upgrading:** When a new upstream plugin version is released, Package Center will show an **Update** button (or you can install a newer `.spk` manually). Your saved Emby API key and plugin settings are preserved automatically.
+* **Automatic & Manual Upgrades:** Package Center checks for new upstream releases automatically (or you can install a newer `.spk` manually). Upgrades run silently without re-prompting for your Emby API key, and your plugin settings are preserved.
 * **Uninstalling:** Open **Package Center → Installed**, select the plugin, and choose **Action → Uninstall**. The `.dll` is cleanly removed from Emby Server and Emby restarts automatically if your API key is configured.
 
 ---
 
 ## Adding More Plugins (For Contributors)
 
-1. Add a new entry to `plugins.json` (`"source": "github"` for GitHub Releases or `"source": "local"` for local `.dll` files in `local_dlls/`).
-2. *(Optional)* Add `<PackageId>_72.png` and `<PackageId>_256.png` icons inside `icons/`.
-3. Run `python3 build.py` locally or push to `main` to trigger the GitHub Actions release workflow.
+1. **Add a new entry to `plugins.json`:**
+   * Use `"source": "github"` (with `"repo": "owner/repo"` and optional `"asset_pattern"`) to pull the latest `.dll` or `.zip` automatically from GitHub Releases.
+   * Or use `"source": "local"` (with `"local_file": "Plugin.dll"` and `"version": "1.0.0"`) for `.dll` files placed in `local_dlls/`.
+   * *(Optional)* Add `"config_page": "<page_name>"` only if auto-detection from the `.dll` needs an explicit Emby settings page name.
+2. *(Optional)* Add `<PackageId>_72.png` and `<PackageId>_256.png` icons inside `icons/` (defaults to `PACKAGE_ICON.PNG` and `PACKAGE_ICON_256.PNG` if omitted).
+3. **Bump `VERSION`** (e.g., `00003` → `00004`) if existing upstream plugin versions haven't changed, so DSM Package Center treats the rebuild as an update.
+4. **Test locally or publish:**
+   * Run `python3 build.py` locally to verify the generated `.spk` and `dist/index.json`.
+   * Push to `main` to trigger the GitHub Actions workflow, which automatically builds the `.spk` packages, updates the `packages` release assets and source archives, and deploys `index.json` to GitHub Pages.

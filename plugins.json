@@ -11,6 +11,14 @@
       "repo": "luzmane/emby.kinopoisk.ru",
       "asset_pattern": ".dll",
       "fallback_version": "1.0.0-0001"
+    },
+    {
+      "id": "EmbyKinopoiskTrailers",
+      "display_name": "Emby Kinopoisk Trailers",
+      "description": "Kinopoisk.ru trailer channel and intro downloader for Emby Server.",
+      "source": "github",
+      "repo": "luzmane/emby.kinopoisk.trailers",
+      "asset_pattern": ".dll"
     }
   ]
 }
