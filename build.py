@@ -18,7 +18,7 @@ LOCAL_DLLS_DIR = ROOT_DIR / "local_dlls"
 DIST_DIR = ROOT_DIR / "dist"
 
 
-def normalize_dsm_version(raw_tag: str, build_num: str = "0001") -> str:
+def normalize_dsm_version(raw_tag: str, build_num: str = "0002") -> str:
     clean = raw_tag.lstrip("vV").strip()
     match = re.search(r"(\d+\.\d+\.\d+)", clean)
     if match:
@@ -29,6 +29,41 @@ def normalize_dsm_version(raw_tag: str, build_num: str = "0001") -> str:
             nums.append("0")
         base = ".".join(nums[:3])
     return f"{base}-{build_num}"
+
+
+def find_config_page_name(dll_files: list[Path]) -> str | None:
+    """Scan DLL binaries in order and return the first detected Emby config page name."""
+    patterns = [
+        rb"configurationpage\?name=([A-Za-z0-9_.-]+)",
+        rb"configurationpage\x00\?name=([A-Za-z0-9_.-]+)",
+    ]
+    utf16_prefix = "configurationpage?name=".encode("utf-16le")
+    utf16_pat = re.compile(
+        re.escape(utf16_prefix) + b"((?:[A-Za-z0-9_.-]\x00)+)",
+        re.IGNORECASE,
+    )
+
+    for dll in dll_files:
+        data = dll.read_bytes()
+        for pat in patterns:
+            m = re.search(pat, data, re.IGNORECASE)
+            if m:
+                return m.group(1).decode("ascii", errors="ignore")
+
+        m16 = utf16_pat.search(data)
+        if m16:
+            return m16.group(1).decode("utf-16le", errors="ignore")
+
+        if b"PluginPageInfo" in data or b"IHasWebPages" in data:
+            html_res = re.findall(rb"([A-Za-z0-9_.-]+)\.html", data)
+            for candidate in html_res:
+                name_str = candidate.decode("ascii", errors="ignore")
+                if "." in name_str:
+                    name_str = name_str.rsplit(".", 1)[-1]
+                if name_str.lower() not in ("index", "configurationpage"):
+                    return name_str
+
+    return None
 
 
 def fetch_github_release(repo: str, asset_pattern, work_dir: Path):
@@ -87,11 +122,31 @@ def fetch_github_release(repo: str, asset_pattern, work_dir: Path):
     if not dll_files:
         raise RuntimeError(f"No .dll extracted from {repo}")
 
-    return normalize_dsm_version(tag), dll_files
+    return normalize_dsm_version(tag, build_num="0002"), dll_files
 
 
 def fetch_live_versions(repo_url: str, pages_url: str) -> dict:
-    # 1. Check existing .spk filenames on the 'packages' GitHub Release directly
+    # Ensure GitHub Pages index.json is live first; if missing, force rebuild/deploy
+    pages_versions = {}
+    if pages_url:
+        try:
+            req = urllib.request.Request(
+                f"{pages_url}/index.json",
+                headers={"User-Agent": "emby-spk-builder"},
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                if resp.status == 200:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    pages_versions = {
+                        p["package"]: p["version"] for p in data.get("packages", [])
+                    }
+        except Exception:
+            return {}
+
+    if not pages_versions:
+        return {}
+
+    # Check existing .spk filenames on the 'packages' GitHub Release directly
     m = re.search(r"github\.com/([^/]+/[^/]+)", repo_url)
     if m:
         owner_repo = m.group(1)
@@ -122,20 +177,8 @@ def fetch_live_versions(repo_url: str, pages_url: str) -> dict:
         except Exception:
             pass
 
-    # 2. Fallback to GitHub Pages index.json
-    if pages_url:
-        try:
-            req = urllib.request.Request(
-                f"{pages_url}/index.json",
-                headers={"User-Agent": "emby-spk-builder"},
-            )
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            return {p["package"]: p["version"] for p in data.get("packages", [])}
-        except Exception:
-            pass
+    return pages_versions
 
-    return {}
 
 def set_tree_permissions(base: Path):
     for root, dirs, files in os.walk(base):
@@ -176,13 +219,20 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
                 plugin["repo"], plugin.get("asset_pattern", ".dll"), dl_dir
             )
         else:
-            version = plugin.get("version", "1.0.0-0001")
+            raw_ver = plugin.get("version", "1.0.0-0002")
+            version = normalize_dsm_version(raw_ver, build_num="0002")
             local_file = LOCAL_DLLS_DIR / plugin["local_file"]
             if not local_file.is_file():
                 raise FileNotFoundError(f"Local DLL missing: {local_file}")
             copied = dl_dir / local_file.name
             shutil.copy2(local_file, copied)
             dll_files = [copied]
+
+        config_page_name = plugin.get("config_page") or find_config_page_name(dll_files)
+        if config_page_name:
+            print(f"  Detected Emby config page: {config_page_name}")
+        else:
+            print("  No specific config page detected; using default Emby plugins URL.")
 
         stage = tmp_path / "stage"
         shutil.copytree(TEMPLATE_DIR, stage)
@@ -195,6 +245,7 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
             pkg_maintainer = maintainer
             pkg_maintainer_url = "https://github.com/" + maintainer
 
+        dsm_app_name = chr(46).join(["io", "github", "aceofsnakes", "emby-plugin", pkg_id.lower()])
         info_text = (
             f'package="{pkg_id}"\n'
             f'version="{version}"\n'
@@ -207,6 +258,9 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
             f'maintainer_url="{pkg_maintainer_url}"\n'
             f'displayname="{display_name}"\n'
             f'ctl_stop="no"\n'
+            f'silent_upgrade="yes"\n'
+            f'dsmuidir="ui"\n'
+            f'dsmappname="{dsm_app_name}"\n'
             f'install_dep_packages="EmbyServer"\n'
         )
         (stage / "INFO").write_text(info_text, encoding="utf-8")
@@ -236,16 +290,45 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
 
         payload_dir = tmp_path / "payload"
         payload_dir.mkdir()
-        dll_names = []
+        payload_items = []
         for dll in dll_files:
             dest_dll = payload_dir / dll.name
             shutil.copy2(dll, dest_dll)
             os.chmod(dest_dll, 0o644)
-            dll_names.append(dll.name)
+            payload_items.append(dll.name)
+
+        # Generate ui/config for DSM Application Portal / Main Menu link
+        ui_dir = payload_dir / "ui"
+        ui_dir.mkdir()
+        os.chmod(ui_dir, 0o755)
+
+        target_url = (
+            f"web/index.html#!/configurationpage?name={config_page_name}"
+            if config_page_name
+            else "web/index.html#!/plugins"
+        )
+        root_url_key = chr(46) + "url"
+        ui_config = {
+            root_url_key: {
+                dsm_app_name: {
+                    "type": "url",
+                    "allUsers": True,
+                    "title": display_name,
+                    "desc": f"{display_name} settings in Emby",
+                    "protocol": "http",
+                    "port": "8096",
+                    "url": target_url,
+                }
+            }
+        }
+        ui_config_file = ui_dir / "config"
+        ui_config_file.write_text(json.dumps(ui_config, indent=2) + "\n", encoding="utf-8")
+        os.chmod(ui_config_file, 0o644)
+        payload_items.append("ui")
 
         package_tgz = stage / "package.tgz"
         subprocess.run(
-            ["tar", "--format=gnu", "-czf", str(package_tgz), "-C", str(payload_dir), *dll_names],
+            ["tar", "--format=gnu", "-czf", str(package_tgz), "-C", str(payload_dir), *payload_items],
             check=True,
         )
 
@@ -270,7 +353,6 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
         release_tag = os.environ.get("RELEASE_TAG", "packages")
         spk_url = f"{repo_url}/releases/download/{release_tag}/{spk_name}"
 
-
         entry = {
             "package": pkg_id,
             "version": version,
@@ -279,11 +361,11 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str) 
             "link": spk_url,
             "md5": md5_file(out_spk),
             "size": out_spk.stat().st_size,
-            "silent_upgrade": False,
+            "silent_upgrade": True,
             "deppkgs": "EmbyServer",
             "conflictpkgs": None,
             "distributor": "Ace Of Snakes",
-            "distributor_url" : "https://github.com/AceOfSnakes/emby-plugin-spk",
+            "distributor_url": "https://github.com/AceOfSnakes/emby-plugin-spk",
             "maintainer": pkg_maintainer,
             "maintainer_url": pkg_maintainer_url,
             "changelog": f"Updated {display_name} to {version}.",
