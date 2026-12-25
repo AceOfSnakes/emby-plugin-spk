@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Emby Server 다시 시작(선택 사항)"
+INST_ITEM_DESC="설치 후 Emby Server를 자동으로 다시 시작하려면 Emby API 키를 입력하고, 나중에 수동으로 다시 시작하려면 비워 두세요:"
+UNINST_STEP_TITLE="제거 후 Emby Server 다시 시작"
+UNINST_ITEM_DESC="제거 후 Emby Server를 자동으로 다시 시작하는 데 사용되는 Emby API 키 및 포트(수동으로 다시 시작하려면 API 키 필드를 지우세요):"
+KEY_DESC="Emby API 키(선택 사항)"
+PORT_DESC="Emby HTTP 포트"

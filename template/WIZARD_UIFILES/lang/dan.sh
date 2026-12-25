@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Genstart af Emby Server (Valgfrit)"
+INST_ITEM_DESC="Indtast din Emby API-nøgle for automatisk at genstarte Emby Server efter installationen, eller lad feltet stå tomt for at genstarte manuelt senere:"
+UNINST_STEP_TITLE="Genstart Emby Server efter afinstallation"
+UNINST_ITEM_DESC="Emby API-nøgle og port til automatisk genstart af Emby Server efter afinstallation (ryd API-nøglen, hvis du foretrækker manuel genstart):"
+KEY_DESC="Emby API-nøgle (Valgfrit)"
+PORT_DESC="Emby HTTP-port"

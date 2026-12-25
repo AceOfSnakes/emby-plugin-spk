@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Redémarrage d'Emby Server (Facultatif)"
+INST_ITEM_DESC="Saisissez votre clé API Emby pour redémarrer automatiquement Emby Server après l'installation, ou laissez vide pour redémarrer manuellement plus tard :"
+UNINST_STEP_TITLE="Redémarrer Emby Server après la désinstallation"
+UNINST_ITEM_DESC="Clé API et port Emby utilisés pour redémarrer automatiquement Emby Server après la désinstallation (effacez le champ Clé API pour un redémarrage manuel) :"
+KEY_DESC="Clé API Emby (Facultatif)"
+PORT_DESC="Port HTTP Emby"

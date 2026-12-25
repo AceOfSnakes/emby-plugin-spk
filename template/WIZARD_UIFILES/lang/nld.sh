@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Emby Server herstarten (Optioneel)"
+INST_ITEM_DESC="Voer uw Emby API-sleutel in om Emby Server na installatie automatisch opnieuw te starten, of laat leeg om later handmatig opnieuw te starten:"
+UNINST_STEP_TITLE="Emby Server herstarten na verwijderen"
+UNINST_ITEM_DESC="Emby API-sleutel en poort voor het automatisch herstarten van Emby Server na verwijderen (wis de API-sleutel als u handmatig wilt herstarten):"
+KEY_DESC="Emby API-sleutel (Optioneel)"
+PORT_DESC="Emby HTTP-poort"

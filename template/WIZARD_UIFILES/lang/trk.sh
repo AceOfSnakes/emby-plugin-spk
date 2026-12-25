@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Emby Server Yeniden Başlatma (İsteğe Bağlı)"
+INST_ITEM_DESC="Kurulumdan sonra Emby Server'ı otomatik yeniden başlatmak için Emby API Anahtarınızı girin veya daha sonra elle başlatmak için boş bırakın:"
+UNINST_STEP_TITLE="Kaldırma Sonrası Emby Server'ı Yeniden Başlat"
+UNINST_ITEM_DESC="Kaldırma sonrasında Emby Server'ı otomatik yeniden başlatmak için kullanılan Emby API Anahtarı ve Bağlantı Noktası (elle başlatmak için API Anahtarını temizleyin):"
+KEY_DESC="Emby API Anahtarı (İsteğe Bağlı)"
+PORT_DESC="Emby HTTP Bağlantı Noktası"

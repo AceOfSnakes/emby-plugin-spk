@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Emby Server Restart (Optional)"
+INST_ITEM_DESC="Enter your Emby API Key to automatically restart Emby Server after installation, or leave blank to restart manually later:"
+UNINST_STEP_TITLE="Restart Emby Server After Uninstall"
+UNINST_ITEM_DESC="Emby API Key and Port used to automatically restart Emby Server after uninstalling (clear the API Key field if you prefer to restart manually):"
+KEY_DESC="Emby API Key (Optional)"
+PORT_DESC="Emby HTTP Port"

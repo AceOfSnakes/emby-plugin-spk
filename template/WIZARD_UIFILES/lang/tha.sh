@@ -1,0 +1,6 @@
+INST_STEP_TITLE="รีสตาร์ท Emby Server (ไม่บังคับ)"
+INST_ITEM_DESC="ป้อนคีย์ API ของ Emby เพื่อรีสตาร์ท Emby Server อัตโนมัติหลังการติดตั้ง หรือเว้นว่างไว้เพื่อรีสตาร์ทด้วยตนเองภายหลัง:"
+UNINST_STEP_TITLE="รีสตาร์ท Emby Server หลังถอนการติดตั้ง"
+UNINST_ITEM_DESC="คีย์ API และพอร์ตของ Emby ที่ใช้รีสตาร์ท Emby Server อัตโนมัติหลังถอนการติดตั้ง (ล้างช่องคีย์ API หากต้องการรีสตาร์ทด้วยตนเอง):"
+KEY_DESC="คีย์ API ของ Emby (ไม่บังคับ)"
+PORT_DESC="พอร์ต HTTP ของ Emby"

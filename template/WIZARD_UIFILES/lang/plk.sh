@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Ponowne uruchomienie Emby Server (Opcjonalnie)"
+INST_ITEM_DESC="Wprowadź klucz API Emby, aby automatycznie uruchomić ponownie Emby Server po instalacji, lub pozostaw puste, aby uruchomić ponownie ręcznie później:"
+UNINST_STEP_TITLE="Uruchom ponownie Emby Server po odinstalowaniu"
+UNINST_ITEM_DESC="Klucz API i port Emby używane do automatycznego ponownego uruchomienia Emby Server po odinstalowaniu (wyczyść pole klucza API, aby uruchomić ręcznie):"
+KEY_DESC="Klucz API Emby (Opcjonalnie)"
+PORT_DESC="Port HTTP Emby"

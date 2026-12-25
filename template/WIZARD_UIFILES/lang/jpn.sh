@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Emby Server の再起動（オプション）"
+INST_ITEM_DESC="インストール後に Emby Server を自動的に再起動するには Emby API キーを入力してください。後で手動で再起動する場合は空欄のままにします："
+UNINST_STEP_TITLE="アンインストール後に Emby Server を再起動"
+UNINST_ITEM_DESC="アンインストール後に Emby Server を自動再起動するための Emby API キーとポート（手動で再起動する場合は API キーを消去してください）："
+KEY_DESC="Emby API キー（オプション）"
+PORT_DESC="Emby HTTP ポート"

@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Emby Serverin uudelleenkäynnistys (Valinnainen)"
+INST_ITEM_DESC="Syötä Emby API -avaimesi käynnistääksesi Emby Serverin uudelleen automaattisesti asennuksen jälkeen, tai jätä tyhjäksi käynnistääksesi manuaalisesti myöhemmin:"
+UNINST_STEP_TITLE="Käynnistä Emby Server uudelleen poiston jälkeen"
+UNINST_ITEM_DESC="Emby API -avain ja portti Emby Serverin automaattiseen uudelleenkäynnistykseen poiston jälkeen (tyhjennä API-avain, jos haluat käynnistää manuaalisesti):"
+KEY_DESC="Emby API -avain (Valinnainen)"
+PORT_DESC="Emby HTTP-portti"

@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Restart serveru Emby (Volitelné)"
+INST_ITEM_DESC="Zadejte klíč API Emby pro automatický restart serveru Emby po instalaci, nebo ponechte prázdné pro pozdější ruční restart:"
+UNINST_STEP_TITLE="Restartovat server Emby po odinstalaci"
+UNINST_ITEM_DESC="Klíč API a port Emby pro automatický restart serveru Emby po odinstalaci (vymažte klíč API, pokud dáváte přednost ručnímu restartu):"
+KEY_DESC="Klíč API Emby (Volitelné)"
+PORT_DESC="HTTP port Emby"

@@ -1,0 +1,6 @@
+INST_STEP_TITLE="重启 Emby Server（可选）"
+INST_ITEM_DESC="输入您的 Emby API 密钥以在安装后自动重启 Emby Server，或留空以便稍后手动重启："
+UNINST_STEP_TITLE="卸载后重启 Emby Server"
+UNINST_ITEM_DESC="卸载后用于自动重启 Emby Server 的 Emby API 密钥和端口（如需手动重启，请清空 API 密钥字段）："
+KEY_DESC="Emby API 密钥（可选）"
+PORT_DESC="Emby HTTP 端口"

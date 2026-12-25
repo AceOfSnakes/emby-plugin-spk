@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Reiniciar o Emby Server (Opcional)"
+INST_ITEM_DESC="Insira sua chave de API do Emby para reiniciar automaticamente o Emby Server após a instalação, ou deixe em branco para reiniciar manualmente mais tarde:"
+UNINST_STEP_TITLE="Reiniciar o Emby Server após desinstalar"
+UNINST_ITEM_DESC="Chave de API e porta do Emby usadas para reiniciar automaticamente o Emby Server após a desinstalação (limpe a chave de API para reiniciar manualmente):"
+KEY_DESC="Chave de API do Emby (Opcional)"
+PORT_DESC="Porta HTTP do Emby"

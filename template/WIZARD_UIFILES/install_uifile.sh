@@ -1,4 +1,5 @@
 #!/bin/sh
+SCRIPT_DIR=$(dirname "$0")
 CFG_FILE="/var/packages/EmbyServer/var/.emby_spk_restart_cfg"
 SAVED_KEY=""
 SAVED_PORT="8096"
@@ -9,25 +10,30 @@ if [ -f "$CFG_FILE" ]; then
     SAVED_PORT="${PORT:-8096}"
 fi
 
+. "${SCRIPT_DIR}/lang/enu.sh"
+if [ -n "${SYNOPKG_DSM_LANGUAGE}" ] && [ -f "${SCRIPT_DIR}/lang/${SYNOPKG_DSM_LANGUAGE}.sh" ]; then
+    . "${SCRIPT_DIR}/lang/${SYNOPKG_DSM_LANGUAGE}.sh"
+fi
+
 OUT_TARGET="${SYNOPKG_TEMP_LOGFILE:-/dev/stdout}"
 
 cat <<EOF > "$OUT_TARGET"
 [
     {
-        "step_title": "Emby Server Restart (Optional)",
+        "step_title": "${INST_STEP_TITLE}",
         "items": [
             {
                 "type": "textfield",
-                "desc": "Enter your Emby API Key to automatically restart Emby Server after installation, or leave blank to restart manually later:",
+                "desc": "${INST_ITEM_DESC}",
                 "subitems": [
                     {
                         "key": "wizard_emby_api_key",
-                        "desc": "Emby API Key (Optional)",
+                        "desc": "${KEY_DESC}",
                         "defaultValue": "${SAVED_KEY}"
                     },
                     {
                         "key": "wizard_emby_port",
-                        "desc": "Emby HTTP Port",
+                        "desc": "${PORT_DESC}",
                         "defaultValue": "${SAVED_PORT}"
                     }
                 ]

@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Emby Server újraindítása (Opcionális)"
+INST_ITEM_DESC="Adja meg Emby API-kulcsát az Emby Server telepítés utáni automatikus újraindításához, vagy hagyja üresen a későbbi kézi újraindításhoz:"
+UNINST_STEP_TITLE="Emby Server újraindítása eltávolítás után"
+UNINST_ITEM_DESC="Az Emby Server eltávolítás utáni automatikus újraindításához használt API-kulcs és port (törölje az API-kulcsot a kézi újraindításhoz):"
+KEY_DESC="Emby API-kulcs (Opcionális)"
+PORT_DESC="Emby HTTP-port"

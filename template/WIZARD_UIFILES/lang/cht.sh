@@ -1,0 +1,6 @@
+INST_STEP_TITLE="重新啟動 Emby Server（選用）"
+INST_ITEM_DESC="輸入您的 Emby API 金鑰以在安裝後自動重新啟動 Emby Server，或留空以便稍後手動重新啟動："
+UNINST_STEP_TITLE="解除安裝後重新啟動 Emby Server"
+UNINST_ITEM_DESC="解除安裝後用於自動重新啟動 Emby Server 的 Emby API 金鑰與連接埠（若想手動重新啟動，請清除 API 金鑰欄位）："
+KEY_DESC="Emby API 金鑰（選用）"
+PORT_DESC="Emby HTTP 連接埠"

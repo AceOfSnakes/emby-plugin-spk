@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Omstart av Emby Server (Valgfritt)"
+INST_ITEM_DESC="Skriv inn Emby API-nøkkelen for å starte Emby Server på nytt automatisk etter installasjon, eller la feltet stå tomt for manuell omstart senere:"
+UNINST_STEP_TITLE="Start Emby Server på nytt etter avinstallering"
+UNINST_ITEM_DESC="Emby API-nøkkel og port for automatisk omstart av Emby Server etter avinstallering (tøm API-nøkkelfeltet for manuell omstart):"
+KEY_DESC="Emby API-nøkkel (Valgfritt)"
+PORT_DESC="Emby HTTP-port"

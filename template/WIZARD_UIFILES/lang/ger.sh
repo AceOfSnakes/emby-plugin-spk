@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Emby Server-Neustart (Optional)"
+INST_ITEM_DESC="Geben Sie Ihren Emby-API-Schlüssel ein, um Emby Server nach der Installation automatisch neu zu starten, oder lassen Sie das Feld leer, um später manuell neu zu starten:"
+UNINST_STEP_TITLE="Emby Server nach Deinstallation neu starten"
+UNINST_ITEM_DESC="Emby-API-Schlüssel und Port zum automatischen Neustarten von Emby Server nach der Deinstallation (löschen Sie den API-Schlüssel, wenn Sie manuell neu starten möchten):"
+KEY_DESC="Emby-API-Schlüssel (Optional)"
+PORT_DESC="Emby-HTTP-Port"

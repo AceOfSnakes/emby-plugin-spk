@@ -1,0 +1,6 @@
+INST_STEP_TITLE="Riavvio di Emby Server (Facoltativo)"
+INST_ITEM_DESC="Inserisci la tua chiave API Emby per riavviare automaticamente Emby Server dopo l'installazione, oppure lascia vuoto per riavviare manualmente in seguito:"
+UNINST_STEP_TITLE="Riavvia Emby Server dopo la disinstallazione"
+UNINST_ITEM_DESC="Chiave API e porta Emby usate per riavviare automaticamente Emby Server dopo la disinstallazione (cancella la chiave API per riavviare manualmente):"
+KEY_DESC="Chiave API Emby (Facoltativo)"
+PORT_DESC="Porta HTTP Emby"
