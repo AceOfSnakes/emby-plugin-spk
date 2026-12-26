@@ -25,6 +25,41 @@ Package descriptions, setup/upgrade/uninstall wizards, and installation status l
 
 * **Pre-Install Community Feed Localization:** Alongside the default English `index.json`, GitHub Pages also publishes per-language feeds at `https://aceofsnakes.github.io/emby-plugin-spk/index.<lang>.json` (e.g., `index_rus.json`, `index_ger.json`) so reverse proxies, Synology Web Station rules, or serverless workers can route DSM's `?language=<lang>` query parameter dynamically.
 
+#### Optional: Synology Web Station Nginx Proxy for Pre-Install Feed Localization
+
+Because GitHub Pages serves static files, DSM Package Center displays the default English feed in the **Community** tab prior to installation. If you want pre-install titles and descriptions in the **Community** tab to adapt automatically to DSM's `?language=<lang>` query parameter without storing local `.json` files on your NAS, add the following location rules to your Web Station Nginx configuration (e.g., `/etc/nginx/conf.d/www.<portal_id>.conf`), reload Nginx (`sudo nginx -t && sudo nginx -s reload`), and point Package Center to `http://<your-nas-ip>/emby/index.json`:
+
+```nginx
+location = /emby/index.json {
+    set \$gh_path /emby-plugin-spk/index.json;
+    if (\(arg_language ~* "^([a-z]{3})\)") {
+        set \$gh_path /emby-plugin-spk/index_\$1.json;
+    }
+    if (\(arg_language ~* "^enu\)") {
+        set \$gh_path /emby-plugin-spk/index.json;
+    }
+
+    set \$args "";
+    resolver 8.8.8.8 1.1.1.1 valid=300s;
+    proxy_ssl_server_name on;
+    proxy_set_header Host aceofsnakes.github.io;
+    proxy_set_header Accept-Encoding "";
+    proxy_pass https://github.io;
+
+    proxy_intercept_errors on;
+    error_page 404 = @gh_fallback;
+}
+
+location @gh_fallback {
+    set \$args "";
+    resolver 8.8.8.8 1.1.1.1 valid=300s;
+    proxy_ssl_server_name on;
+    proxy_set_header Host aceofsnakes.github.io;
+    proxy_set_header Accept-Encoding "";
+    proxy_pass https://github.io;
+}
+```
+
 ## Prerequisites
 
 * **Synology DSM 7.0** or newer.
