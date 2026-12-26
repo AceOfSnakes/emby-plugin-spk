@@ -44,7 +44,7 @@ location = /emby/index.json {
     proxy_ssl_server_name on;
     proxy_set_header Host aceofsnakes.github.io;
     proxy_set_header Accept-Encoding "";
-    proxy_pass https://github.io;
+    proxy_pass https://github.io$gh_path;
 
     proxy_intercept_errors on;
     error_page 404 = @gh_fallback;
