@@ -23,7 +23,7 @@ Package descriptions, setup/upgrade/uninstall wizards, and installation status l
 
 `chs`, `cht`, `csy`, `dan`, `enu` (English fallback), `fin`, `fre`, `ger`, `hun`, `ita`, `jpn`, `krn`, `nld`, `nor`, `plk`, `ptb`, `ptg`, `rus`, `spn`, `sve`, `tha`, and `trk` (plus `ukr` string files).
 
-* **Pre-Install Community Feed Localization:** Alongside the default English `index.json`, GitHub Pages also publishes per-language feeds at `https://github.io_<lang>.json` (e.g., `index_rus.json`, `index_ger.json`) so reverse proxies, Synology Web Station rules, or serverless workers can route DSM's `?language=<lang>` query parameter dynamically.
+* **Pre-Install Community Feed Localization:** Alongside the default English `index.json`, GitHub Pages also publishes per-language feeds at `https://aceofsnakes.github.io/emby-plugin-spk/index.<lang>.json` (e.g., `index_rus.json`, `index_ger.json`) so reverse proxies, Synology Web Station rules, or serverless workers can route DSM's `?language=<lang>` query parameter dynamically.
 
 ## Prerequisites
 
