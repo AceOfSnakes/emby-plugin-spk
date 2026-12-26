@@ -31,35 +31,34 @@ Because GitHub Pages serves static files, DSM Package Center displays the defaul
 
 ```nginx
 location = /emby/index.json {
-    set \$gh_path /emby-plugin-spk/index.json;
-    if (\(arg_language ~* "^([a-z]{3})\)") {
-        set \$gh_path /emby-plugin-spk/index_\$1.json;
+    set $gh_path /emby-plugin-spk/index.json;
+    if ($arg_language ~* "^([a-z]{3})$") {
+        set $gh_path /emby-plugin-spk/index_$1.json;
     }
-    if (\(arg_language ~* "^enu\)") {
-        set \$gh_path /emby-plugin-spk/index.json;
+    if ($arg_language ~* "^enu$") {
+        set $gh_path /emby-plugin-spk/index.json;
     }
 
-    set \$args "";
+    set $args "";
     resolver 8.8.8.8 1.1.1.1 valid=300s;
     proxy_ssl_server_name on;
     proxy_set_header Host aceofsnakes.github.io;
     proxy_set_header Accept-Encoding "";
-    proxy_pass https://github.io$gh_path;
+    proxy_pass https://aceofsnakes.github.io$gh_path;
 
     proxy_intercept_errors on;
     error_page 404 = @gh_fallback;
 }
 
 location @gh_fallback {
-    set \$args "";
+    set $args "";
     resolver 8.8.8.8 1.1.1.1 valid=300s;
     proxy_ssl_server_name on;
     proxy_set_header Host aceofsnakes.github.io;
     proxy_set_header Accept-Encoding "";
-    proxy_pass https://github.io;
+    proxy_pass https://aceofsnakes.github.io/emby-plugin-spk/index.json;
 }
 ```
-
 ## Prerequisites
 
 * **Synology DSM 7.0** or newer.
