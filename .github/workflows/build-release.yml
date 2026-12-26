@@ -59,7 +59,7 @@ jobs:
         if: steps.build.outputs.changed == 'true' || github.event_name != 'schedule'
         run: |
           mkdir -p pages
-          cp dist/index.json pages/
+          cp dist/index*.json pages/
           if [ -d dist/icons ]; then
             cp -r dist/icons pages/
           fi
