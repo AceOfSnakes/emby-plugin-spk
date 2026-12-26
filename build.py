@@ -473,6 +473,7 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str, 
 
         if thumbnails:
             entry["thumbnail"] = thumbnails
+        entry["_translations"] = translations
         return entry
 
 
@@ -495,13 +496,40 @@ def main():
         except Exception as exc:
             print(f"  [WARN] Skipped {plugin.get('id')}: {exc}")
 
+    all_langs = set()
+    for pkg in feed_packages:
+        tr = pkg.get("_translations", {})
+        all_langs.update(tr.get("display_name", {}).keys())
+        all_langs.update(tr.get("description", {}).keys())
+
+    base_packages = []
+    for pkg in feed_packages:
+        clean_pkg = {k: v for k, v in pkg.items() if k != "_translations"}
+        base_packages.append(clean_pkg)
+
     index_data = {
-        "packages": feed_packages,
+        "packages": base_packages,
         "keyrings": [],
     }
     (DIST_DIR / "index.json").write_text(
         json.dumps(index_data, indent=2, ensure_ascii=False), encoding="utf-8"
     )
+
+    for lang in sorted(all_langs):
+        lang_packages = []
+        for pkg in feed_packages:
+            tr = pkg.get("_translations", {})
+            clean_pkg = {k: v for k, v in pkg.items() if k != "_translations"}
+            clean_pkg["dname"] = tr.get("display_name", {}).get(lang, clean_pkg["dname"])
+            clean_pkg["desc"] = tr.get("description", {}).get(lang, clean_pkg["desc"])
+            lang_packages.append(clean_pkg)
+        lang_index = {
+            "packages": lang_packages,
+            "keyrings": [],
+        }
+        (DIST_DIR / f"index_{lang}.json").write_text(
+            json.dumps(lang_index, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
 
     live_versions = fetch_live_versions(repo_url, pages_url)
     new_versions = {p["package"]: p["version"] for p in feed_packages}
