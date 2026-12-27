@@ -118,6 +118,70 @@ def find_config_page_name(dll_paths: list) -> str:
 
     return ""
 
+def build_github_source(repo: str, csproj: str, dll_name: str, work_dir: Path, build_num: str):
+    api_url = "https://" + "api.github" + f".com/repos/{repo}/releases/latest"
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "emby-spk-builder",
+    }
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    try:
+        req = urllib.request.Request(api_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            release = json.loads(resp.read().decode("utf-8"))
+        tag = release.get("tag_name", "1.0.0")
+        release_body = flatten_text(release.get("body", ""))
+        zip_url = release.get("zipball_url")
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        tags_url = "https://" + "api.github" + f".com/repos/{repo}/tags"
+        treq = urllib.request.Request(tags_url, headers=headers)
+        with urllib.request.urlopen(treq, timeout=20) as resp:
+            tags = json.loads(resp.read().decode("utf-8"))
+        if not tags:
+            raise RuntimeError(f"No releases or tags found for {repo}")
+        tag = tags[0]["name"]
+        release_body = ""
+        zip_url = tags[0]["zipball_url"]
+    if not zip_url:
+        raise RuntimeError(f"No source zipball_url found for {repo}")
+
+    print(f"  Downloading source archive ({tag}) from {repo}...")
+    dl_req = urllib.request.Request(zip_url, headers=headers)
+    with urllib.request.urlopen(dl_req, timeout=60) as resp:
+        blob = resp.read()
+
+    src_dir = work_dir / "src"
+    src_dir.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(io.BytesIO(blob)) as zf:
+        zf.extractall(src_dir)
+
+    proj_matches = list(src_dir.rglob(csproj))
+    if not proj_matches:
+        raise RuntimeError(f"{csproj} not found in source archive for {repo}")
+
+    out_dir = work_dir / "build_out"
+    print(f"  Compiling {csproj} with dotnet build...")
+    subprocess.run(
+        ["dotnet", "build", str(proj_matches[0]), "-c", "Release", "-o", str(out_dir)],
+        check=True,
+    )
+
+    built_dll = out_dir / dll_name
+    if not built_dll.is_file():
+        matches = list(out_dir.rglob(dll_name))
+        if not matches:
+            raise RuntimeError(f"{dll_name} not produced after building {csproj}")
+        built_dll = matches[0]
+
+    final_dll = work_dir / dll_name
+    shutil.copy2(built_dll, final_dll)
+    return normalize_dsm_version(tag, build_num), [final_dll], release_body
+
 def fetch_github_release(repo: str, asset_pattern, work_dir: Path, build_num: str):
     api_url = "https://api.github.com/repos/" + repo + "/releases/latest"
     headers = {
@@ -300,6 +364,14 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str, 
         if source == "github":
             version, dll_files, release_body = fetch_github_release(
                 plugin["repo"], plugin.get("asset_pattern", ".dll"), dl_dir, build_num
+            )
+        elif source == "github_build":
+            version, dll_files, release_body = build_github_source(
+                plugin["repo"],
+                plugin["csproj"],
+                plugin.get("dll_name", f"{pkg_id}.dll"),
+                dl_dir,
+                build_num,
             )
         else:
             raw_ver = plugin.get("version", "1.0.0")

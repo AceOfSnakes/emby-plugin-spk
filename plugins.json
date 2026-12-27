@@ -19,6 +19,16 @@
       "source": "github",
       "repo": "luzmane/emby.kinopoisk.trailers",
       "asset_pattern": ".dll"
+    },
+    {
+      "id": "EmbyIcons",
+      "display_name": "Emby Icons",
+      "description": "Displays informational icon overlays (audio, subtitles, resolution, codecs, HDR, ratings) on posters in Emby Server.",
+      "source": "github_build",
+      "repo": "yocksers/EmbyIcons",
+      "csproj": "EmbyIcons.csproj",
+      "dll_name": "EmbyIcons.dll",
+      "config_page": "EmbyIconsConfiguration"
     }
   ]
 }
