@@ -27,7 +27,7 @@ Package descriptions, setup/upgrade/uninstall wizards, and installation status l
 
 #### Optional: Synology Web Station Nginx Proxy for Pre-Install Feed Localization
 
-Because GitHub Pages serves static files, DSM Package Center displays the default English feed in the **Community** tab prior to installation. If you want pre-install titles and descriptions in the **Community** tab to adapt automatically to DSM's `?language=<lang>` query parameter without storing local `.json` files on your NAS, add the following location rules to your Web Station Nginx configuration (e.g., `/etc/nginx/conf.d/www.<portal_id>.conf`), reload Nginx (`sudo nginx -t && sudo nginx -s reload`), and point Package Center to `http://127.0.0.1/emby/index.json`:
+Because GitHub Pages serves static files, DSM Package Center displays the default English feed in the **Community** tab prior to installation. If you want pre-install titles and descriptions in the **Community** tab to adapt automatically to DSM's `?language=<lang>` query parameter without storing local `.json` files on your NAS, add the following location rules to new Web Station Nginx configuration (e.g., `/etc/nginx/conf.d/www.emby_spk.conf`), reload Nginx (`sudo nginx -t && sudo nginx -s reload`), and point Package Center to `http://127.0.0.1/emby/index.json`:
 
 ```nginx
 location = /emby/index.json {
