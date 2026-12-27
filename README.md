@@ -111,15 +111,18 @@ Adding this repository as a Package Source lets you install plugins in one click
 
 ---
 
-## Adding More Plugins (For Contributors)
+### Adding More Plugins (For Contributors)
 
 1. **Add a new entry to `plugins.json`:**
-   * Use `"source": "github"` (with `"repo": "owner/repo"` and optional `"asset_pattern"`) to pull the latest `.dll` or `.zip` automatically from GitHub Releases.
+   * Use `"source": "github"` (with `"repo": "owner/repo"` and optional `"asset_pattern"`) to pull the latest precompiled `.dll` or `.zip` automatically from GitHub Releases.
+   * Use `"source": "github_build"` (with `"repo": "owner/repo"`, `"csproj": "<Project>.csproj"`, and `"dll_name": "<Plugin>.dll"`) to download the latest GitHub release or tag source archive and compile the `.dll` automatically with `.NET 8`.
    * Or use `"source": "local"` (with `"local_file": "Plugin.dll"` and `"version": "1.0.0"`) for `.dll` files placed in `local_dlls/`.
    * *(Optional)* Add `"config_page": "<page_name>"` only if auto-detection from the `.dll` needs an explicit Emby settings page name.
-2. *(Optional)* Add `translations/<PackageId>.json` with `display_name` and `description` keys per DSM language code to localize `INFO` metadata.
-3. *(Optional)* Add `<PackageId>_72.png` and `<PackageId>_256.png` icons inside `icons/` (defaults to `PACKAGE_ICON.PNG` and `PACKAGE_ICON_256.PNG` if omitted).
-4. **Bump `VERSION`** (e.g., `00003` → `00004`) if existing upstream plugin versions haven't changed, so DSM Package Center treats the rebuild as an update.
+2. *(Optional)* **Add `translations/<PackageId>.json`** with `display_name`, `description`, and `changelog` templates (`{name}`, `{version}`) per DSM language code to localize `INFO` metadata and per-language `index_<lang>.json` feeds.
+3. *(Optional)* **Add custom icons in `icons/`:**
+   * `<PackageId>_72.png` and `<PackageId>_256.png` for Synology Package Center and the DSM Main Menu (defaults to `PACKAGE_ICON.PNG` and `PACKAGE_ICON_256.PNG` if omitted).
+   * `<PackageId>_thumb.png` (16:9) when using `"source": "github_build"` to replace the plugin's embedded `thumb.png` card in the Emby Server dashboard before compilation.
+4. **Bump `VERSION`** (e.g., `00014` → `00015`) only if you modified packaging/icons/translations and want existing upstream plugin versions to trigger an update in DSM Package Center (new plugin entries trigger releases automatically).
 5. **Test locally or publish:**
-   * Run `python3 build.py` locally to verify the generated `.spk` and `dist/index.json`.
-   * Push to `main` to trigger the GitHub Actions workflow, which automatically builds the `.spk` packages, updates the `packages` release assets and source archives, and deploys `index.json` to GitHub Pages.
+   * Run `python3 build.py` locally to verify the generated `.spk` packages, `dist/index.json`, and `dist/index_<lang>.json` feeds.
+   * Push to `main` to trigger the GitHub Actions workflow, which automatically builds the `.spk` packages, updates the `packages` release assets and source archives, and deploys `index.json`, `index_<lang>.json`, and icons to GitHub Pages.
