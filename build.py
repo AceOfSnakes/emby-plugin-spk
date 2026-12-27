@@ -522,6 +522,12 @@ def main():
             clean_pkg = {k: v for k, v in pkg.items() if k != "_translations"}
             clean_pkg["dname"] = tr.get("display_name", {}).get(lang, clean_pkg["dname"])
             clean_pkg["desc"] = tr.get("description", {}).get(lang, clean_pkg["desc"])
+            cl_tpl = tr.get("changelog", {}).get(lang)
+            if cl_tpl:
+                clean_pkg["changelog"] = cl_tpl.format(
+                    name=clean_pkg["dname"],
+                    version=clean_pkg["version"],
+                )
             lang_packages.append(clean_pkg)
         lang_index = {
             "packages": lang_packages,
