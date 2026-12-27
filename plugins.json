@@ -7,18 +7,22 @@
       "id": "EmbyKinopoiskRu",
       "display_name": "Emby Kinopoisk.ru",
       "description": "Kinopoisk.ru metadata and artwork provider for Emby Server.",
-      "source": "github",
+      "source": "github_build",
       "repo": "luzmane/emby.kinopoisk.ru",
       "asset_pattern": ".dll",
-      "fallback_version": "1.0.0-0001"
+      "fallback_version": "1.0.0-0001",
+      "csproj": "EmbyKinopoiskRu.csproj",
+      "dll_name": "EmbyKinopoiskRu.dll"
     },
     {
       "id": "EmbyKinopoiskTrailers",
       "display_name": "Emby Kinopoisk Trailers",
       "description": "Kinopoisk.ru trailer channel and intro downloader for Emby Server.",
-      "source": "github",
+      "source": "github_build",
       "repo": "luzmane/emby.kinopoisk.trailers",
-      "asset_pattern": ".dll"
+      "asset_pattern": ".dll",
+      "csproj": "EmbyKinopoiskTrailers.csproj",
+      "dll_name": "EmbyKinopoiskTrailers.dll"
     },
     {
       "id": "EmbyIcons",

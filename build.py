@@ -118,7 +118,7 @@ def find_config_page_name(dll_paths: list) -> str:
 
     return ""
 
-def build_github_source(repo: str, csproj: str, dll_name: str, work_dir: Path, build_num: str):
+def build_github_source(pkg_id: str, repo: str, csproj: str, dll_name: str, work_dir: Path, build_num: str):
     api_url = "https://" + "api.github" + f".com/repos/{repo}/releases/latest"
     headers = {
         "Accept": "application/vnd.github+json",
@@ -163,6 +163,12 @@ def build_github_source(repo: str, csproj: str, dll_name: str, work_dir: Path, b
     proj_matches = list(src_dir.rglob(csproj))
     if not proj_matches:
         raise RuntimeError(f"{csproj} not found in source archive for {repo}")
+
+    custom_thumb = ICONS_DIR / f"{pkg_id}_thumb.png"
+    if custom_thumb.is_file():
+        for t in src_dir.rglob("thumb.png"):
+            shutil.copy2(custom_thumb, t)
+            print(f"  Replaced {t.relative_to(src_dir)} with {custom_thumb.name}")
 
     out_dir = work_dir / "build_out"
     print(f"  Compiling {csproj} with dotnet build...")
@@ -367,6 +373,7 @@ def build_package(plugin: dict, maintainer: str, repo_url: str, pages_url: str, 
             )
         elif source == "github_build":
             version, dll_files, release_body = build_github_source(
+                pkg_id,
                 plugin["repo"],
                 plugin["csproj"],
                 plugin.get("dll_name", f"{pkg_id}.dll"),
