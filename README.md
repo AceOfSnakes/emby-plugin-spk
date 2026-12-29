@@ -14,7 +14,7 @@ Each package supports **22 Synology DSM languages** (localized Package Center me
 | :--- | :--- | :--- |
 | **Emby Kinopoisk.ru** (`EmbyKinopoiskRu`) | [luzmane/emby.kinopoisk.ru](https://github.com/luzmane/emby.kinopoisk.ru) | Kinopoisk.ru metadata, ratings, and artwork provider for Emby Server. |
 | **Emby Kinopoisk Trailers** (`EmbyKinopoiskTrailers`) | [luzmane/emby.kinopoisk.trailers](https://github.com/luzmane/emby.kinopoisk.trailers) | Kinopoisk.ru trailer channel and intro downloader for Emby Server. |
-| **Emby Icons** (`EmbyIcons`) | [yocksers/EmbyIcons](https://github.com/yocksers/EmbyIcons) | Displays informational icon overlays (audio, subtitles, resolution, codecs, HDR, ratings) on posters in Emby Server.
+
 ---
 
 ## Multi-Language Support
